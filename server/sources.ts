@@ -168,7 +168,7 @@ async function homeClipEvents(): Promise<HomeEvent[]> {
       at: `${day}T${hour}:${minute}:${offset.padStart(2, "0")}`,
       day,
       kind: "video",
-      who: `${place} · 집 CCTV 연출 영상 ${id} · Qwen VL`,
+      who: `${place} · 집 CCTV 영상 ${id} · Qwen VL`,
       text,
       ref: `${HOME_CLIP_FILE}:${index + 1}`,
       label: `${id} 영상 +${offset}초`,

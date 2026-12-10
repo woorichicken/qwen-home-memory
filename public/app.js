@@ -28,7 +28,7 @@ const VIEW_NAMES = { 1: "오늘 한눈에", 2: "평소와 다른 신호", 3: "�
 const VIEWS = ["1", "2", "3", "4", "5", "6", "8", "s1", "s2", "s3", "c1", "c2", "c3", "c4"];
 const SEV = { red: { label: "빨강", tile: "err", chip: "err" }, orange: { label: "주황", tile: "warn", chip: "warn" }, yellow: { label: "노랑", tile: "", chip: "" } };
 const KIND_ICON = { scene: "camera", kakao: "chat", call: "phone", doc: "doc", visit: "note", video: "camera" };
-const KIND_LABEL = { scene: "집 CCTV(연출)", kakao: "카톡", call: "통화", doc: "문서", visit: "일지", video: "영상 프레임" };
+const KIND_LABEL = { scene: "집 CCTV", kakao: "카톡", call: "통화", doc: "문서", visit: "일지", video: "영상 프레임" };
 const CAPY = "/assets/capybara/";
 const SCENE_FILES_FOR_THUMBS = ["corpus/scenes/home-cctv.md", "corpus/scenes/home-cctv-video.md", "corpus/scenes/aihub167-fall.md"];
 const STAGES = [
@@ -78,7 +78,7 @@ function renderToday() {
   const shortTitle = (t) => t.split(" (")[0].split(" + ")[0];
   $("sigTones").innerHTML = ["red", "orange"].map((sev) => {
     const list = bySev(sev);
-    return `<a class="ds-tone home-tone--${sev}" href="#2"><span><span class="ds-tone-title">평소와 다른 신호 · ${SEV[sev].label}</span><br><span class="ds-tone-sub">이번 주 12-01 ~ 12-07</span></span>
+    return `<a class="ds-tone home-tone--${sev}" href="#2" data-pick="${esc(list[0]?.id ?? "")}"><span><span class="ds-tone-title">평소와 다른 신호 · ${SEV[sev].label}</span><br><span class="ds-tone-sub">이번 주 12-01 ~ 12-07</span></span>
       <span><span class="ds-tone-num">${list.length}</span><br><span class="ds-tone-meta">${list.map((x) => esc(shortTitle(x.title))).join(" · ")}</span></span></a>`;
   }).join("") + `<a class="home-tone-quiet" href="#2"><b>${bySev("yellow").length}</b> 노랑 — ${bySev("yellow").map((x) => esc(x.title)).join(" · ")}</a>`;
   const { morning, evening } = d.meds;
@@ -96,6 +96,17 @@ function renderToday() {
   const kakaoToday = state.events.filter((e) => e.day === d.today && e.kind === "kakao");
   $("todayKakaoCount").textContent = `${kakaoToday.length}줄 중 마지막 ${Math.min(TODAY_KAKAO_ROWS, kakaoToday.length)}줄`;
   $("todayKakao").innerHTML = kakaoToday.slice(-TODAY_KAKAO_ROWS).map((e) => row({ tile: icon("chat"), title: esc(e.who), sub: esc(e.text), meta: e.at.slice(11, 16), attrs: `data-ref="${esc(e.ref)}" role="button"`, cls: "home-row-wrap" })).join("");
+}
+
+function problemView(s) {
+  const hit = s.evidence.find((e) => e.kind === "scene" && sceneById(stillIdOf(e))) ?? s.evidence[0];
+  if (!hit) return "";
+  const scene = hit.kind === "scene" && sceneById(stillIdOf(hit));
+  const when = hit.label ?? `${hit.day.slice(5)} ${hit.at.slice(11, 16)}`;
+  const frame = !scene && hit.kind === "video" ? thumbForLine(refParts(hit.ref)[0], hit.label ?? "", hit) : null;
+  const media = scene ? shot(scene) : frame ? `<figure class="home-shot is-warn"><img src="${frame.src}" alt="" onerror="this.parentNode.remove()"></figure>` : "";
+  return `<div class="home-problem"><span class="ds-label">무엇이 문제였나</span>${media}
+    <p class="home-problem-text">${kindChip(hit.kind)} <b>${esc(when)}</b> ${esc(hit.text)}</p></div>`;
 }
 
 function renderSignals() {
@@ -121,7 +132,8 @@ function renderSignals() {
     return `<div class="home-ev" data-ref="${esc(e.ref)}" role="button">${row({ tile: `<span class="ds-cite${i === 0 ? " is-on" : ""}">${i + 1}</span>`, title: `${kindChip(e.kind)} ${esc(when)}`, sub: esc(e.text), cls: "home-row-wrap" })}${sc ? shot(sc, "home-shot--ev") : ""}${frame ? `<figure class="home-shot home-shot--ev${e.text.includes("⚠") ? " is-warn" : ""}"><img src="${frame.src}" alt="" loading="lazy" onerror="this.parentNode.remove()"></figure>` : ""}</div>`;
   }).join("");
   $("sigDetail").innerHTML = `
-    <div class="home-detail-head"><img class="home-capy home-capy--sm" src="${CAPY}cap-14.png" alt="" onerror="this.remove()"><span class="ds-chip ${SEV[s.severity]?.chip ? `ds-chip--${SEV[s.severity].chip}` : ""}">${SEV[s.severity]?.label ?? ""}</span><h2 class="home-detail-title">${esc(s.title)}</h2></div>
+    <div class="home-detail-head"><img class="home-capy home-capy--sm" src="${CAPY}cap-14.png" alt="" onerror="this.remove()"><span class="ds-chip ${SEV[s.severity]?.chip ? `ds-chip--${SEV[s.severity].chip}` : ""}">${SEV[s.severity]?.label ?? ""}</span><h2 class="home-detail-title">${esc(s.title)}</h2><button class="ds-button ds-button--solid home-alert-btn" type="button">${icon("alert")}이 신호 알림 받기</button></div>
+    ${problemView(s)}
     <div class="home-compare"><div><span class="ds-label">평소</span><p>${esc(s.usual)}</p></div><div class="is-now"><span class="ds-label">이번 주</span><p>${esc(s.thisWeek)}</p></div></div>
     <div class="ds-sec-head"><span>근거 줄 <small>${s.evidence.length}개 · 누르면 원문</small></span></div><div class="ds-rows home-evs">${ev}</div>
     <div class="ds-sec-head"><span class="home-sec-capy"><img class="home-capy home-capy--sm" src="${CAPY}cap-04.png" alt="" onerror="this.remove()">집 개선안</span></div>
@@ -477,7 +489,7 @@ function renderChips() {
 
 function renderConnect() {
   const s = state.overview.sources;
-  Object.entries({ statKakao: s.kakaoLines, statCalls: s.calls, statDocs: s.docs, statScenes: s.scenes, statFrames: s.videoFrames }).forEach(([id, value]) => { $(id).textContent = value; });
+  Object.entries({ mapScenes: `장면 ${s.scenes} · 프레임 ${s.videoFrames}`, mapKakao: `메시지 ${s.kakaoLines}줄`, mapCalls: `통화 ${s.calls}건`, mapDocs: `문서 ${s.docs}개` }).forEach(([id, value]) => { $(id).textContent = value; });
   $("camRows").innerHTML = CAMERAS.map((cam) => {
     const scenes = state.scenes.filter((x) => x.place === cam);
     const latest = scenes.at(-1);
@@ -504,6 +516,8 @@ function show(view) {
 document.addEventListener("click", (e) => {
   const cite = e.target.closest("[data-cite]");
   if (cite) { openCite(cite.dataset.cite); return; }
+  const pick = e.target.closest("[data-pick]");
+  if (pick?.dataset.pick) { state.currentSignal = pick.dataset.pick; renderSignals(); }
   const askChip = e.target.closest("[data-ask]");
   if (askChip) { ask(askChip.dataset.ask); return; }
   const again = e.target.closest("[data-again]");
