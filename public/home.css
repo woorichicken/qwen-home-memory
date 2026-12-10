@@ -381,3 +381,8 @@
 .home-vs-card small { display: block; color: var(--color-ink-3); }
 .home-vs-saved { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin-top: var(--space-1-5); }
 .home-vs-saved .ds-chip { cursor: pointer; border: 0; font: inherit; }
+
+/* ③ 예시 질문은 대화가 없을 때만 */
+.home-chat:has(#qMsg:not([hidden])) #sampleChips { display: none; }
+.home-vs-tech { color: var(--color-ink-3); font-size: var(--text-caption); line-height: var(--leading-caption); }
+.home-vs-tech code { font: inherit; }

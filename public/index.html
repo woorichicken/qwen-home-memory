@@ -71,8 +71,9 @@
         <div class="ds-msg home-msg-agent" id="answerMsg" hidden><img class="home-face" src="/assets/capybara/capybara-face.png" alt="엄마 집 에이전트" onerror="this.remove()"><div class="ds-bubble ds-bubble--tail-bottom home-answer" id="answer"></div></div>
         <div class="ds-msg ds-msg--cont home-sources" id="sources"></div>
         <details class="ds-card app-mm" open>
-          <summary><b>영상·그림 자체로 찾기</b> — AutoRAG native-multimodal(<code>google/embeddinggemma-2</code>) · 스파크 GPU <span class="ds-chip">저장된 실행 결과 · 스파크 GPU 12-10 14:05 · 한 번 8~9초 — 지금 새로 찾은 것 아님</span></summary>
-          <p class="home-note">글로 바꾸지 않은 영상·그림 9개(AI Hub 167 낙상 100초 클립 · 집 CCTV 연출 영상 C1·C2 · 그림 6장)를 AutoRAG 가 직접 임베딩해 색인(103초 · GPU 93~96%) → <code>autorag lite retrieve</code> 한 번 8~9초. 영상은 30초 구간으로 찾습니다.</p>
+          <summary><b>글로 안 남은 장면 찾기</b> — 아무도 카톡·일지에 적지 않은 순간을 집 영상·그림에서 바로 찾습니다 <span class="ds-chip">저장된 실행 결과 · 스파크 GPU 12-10 14:05 · 한 번 8~9초 — 지금 새로 찾은 것 아님</span></summary>
+          <p class="home-note">예) 「밤에 욕실 앞에서 주저앉은 장면」 — 위 질문은 글로 남은 기록에서 답하고, 여기는 영상·그림 자체를 봅니다. 찾으면 몇 번째 영상의 몇 초 구간인지 알려 줍니다.</p>
+          <p class="home-note home-vs-tech">영상·그림 9개(AI Hub 167 낙상 100초 클립 · 집 CCTV 연출 영상 C1·C2 · 그림 6장)를 AutoRAG native-multimodal(<code>google/embeddinggemma-2</code>, 스파크 GPU)로 색인(103초) · 한 번 6~9초 · 영상은 30초 구간</p>
           <form class="home-vs-form" id="vsForm"><input class="home-ingest-input home-vs-input" name="q" placeholder="찾을 장면을 글로 — 예) 어르신이 넘어진 장면" aria-label="영상·그림에서 찾을 장면"><button class="ds-button ds-button--solid" type="submit">영상에서 찾기</button></form>
           <div class="home-vs" id="vsLive" hidden></div>
           <div class="app-mm-rows" id="mmRows"></div>
