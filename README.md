@@ -17,7 +17,7 @@ Qwen AutoRAG 해커톤 2026 · 자유 아이디어 트랙.
 | 탭 | 하는 일 |
 |---|---|
 | 질문 | 질문 → 서비스가 **AutoRAG Agent(`autorag search`)를 호출** → 에이전트 진행 로그(검색·수정 과정)를 실시간으로 보여 주고, 먼저 찾은 답 → 보강된 최종 답 + 번호 인용 → 인용을 누르면 원문 줄이 열림 |
-| 평소와 다른 신호 | 기록을 규칙으로 세어 신호 6종(밤길 비틀거림 · 낙상+직전 어지럼 · 어지럼 · 처방 변경 직후 · 저녁 약 늦음 · 외출 없음)과 근거 줄 · 집 개선안 |
+| 평소와 다른 신호 | 기록을 규칙으로 세어 신호 7종(**실제 영상에서 Qwen VL 이 본 넘어짐** · 밤길 비틀거림 · 낙상+직전 어지럼 · 어지럼 · 처방 변경 직후 · 저녁 약 늦음 · 외출 없음)과 근거 줄 · 집 개선안. 연출 장면(영상 대기) 근거는 「연출 장면」으로 따로 표시 |
 | 한 주 타임라인 | 12-01~12-07 날짜별로 장면 · 통화 · 일지 · 문서 · 신호 근거 카톡. 날짜를 누르면 Qwen 이 그날을 요약(근거 줄 포함) |
 | 영상 장면 기록 | 영상에서 뽑은 프레임과 Qwen VL 이 쓴 장면 글. 넘어짐으로 본 프레임은 ⚠ |
 
@@ -72,9 +72,9 @@ CCTV 영상 ──ffmpeg 프레임(768px)──▶ qwen3-vl-plus ──▶ corpu
 필요: macOS · [Bun](https://bun.sh) · ffmpeg · `bun install -g @autorag/librarian`(2.17.2) · Qwen API 키
 
 ```bash
-export QWEN_API_KEY=...            # 키는 환경변수로만. 저장소에 쓰지 않는다
-export QWEN_BASE_URL=...           # OpenAI 호환 Base URL (끝이 /v1)
-# (1Password 를 쓰면) source scripts/keys.zsh
+# 키는 저장소 밖에 둔다. .env(chmod 600, .gitignore) 또는 환경변수로 넘긴다. Bun 은 .env 를 스스로 읽는다
+printf 'QWEN_API_KEY=...\nQWEN_BASE_URL=...\n' > .env && chmod 600 .env   # Base URL 은 OpenAI 호환(끝이 /v1)
+source scripts/keys.zsh            # autorag CLI 를 직접 부를 때 셸에 올림(.env 가 없으면 1Password 에서 한 번 읽어 만든다)
 
 bun scripts/transcribe-calls.ts    # 통화 음성 → 받아쓰기 글 (Qwen omni)
 bun scripts/extract-frames.ts      # media/ 의 영상 → 프레임 (ffmpeg)
