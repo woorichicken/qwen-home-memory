@@ -44,6 +44,11 @@
       <li data-stage="final"><b>4 · 최종 답</b><span class="stage-note">고친 답과 출처 확정</span><span class="stage-meta"></span></li>
     </ol>
     <div class="agent-log" id="log">AutoRAG 에이전트 호출 기록이 여기에 보입니다.</div>
+    <details class="mm-panel" id="mmPanel" open>
+      <summary><b>영상·그림 자체로 찾기</b> — AutoRAG native-multimodal(<code>google/embeddinggemma-2</code>) · 스파크 GPU <span class="mm-stamp">12-10 14:05 스파크 GPU 시험 결과 · 지금 이 질문을 보낸 것 아님</span></summary>
+      <p class="note">글로 바꾸지 않은 영상·그림 9개(AI Hub 167 낙상 100초 클립 · 집 CCTV 연출 영상 C1·C2 · 그림 6장)를 AutoRAG 가 직접 임베딩해 색인(103초 · GPU 93~96%) → <code>autorag lite retrieve</code> 한 번 8~9초. 영상은 30초 구간으로 찾습니다.</p>
+      <div class="mm-rows" id="mmRows"></div>
+    </details>
     <div class="answer-grid">
       <div><div class="answer" id="answer"></div></div>
       <div><div class="sources" id="sources"></div></div>
@@ -352,6 +357,12 @@ async function loadHomeStills() {
 }
 
 const SHOWN_CLIPS = ["C3", "C7"];
+const MULTIMODAL_TEST = [
+  { query: "어르신이 넘어진 장면", hit: "AI Hub 167 낙상 클립 0:50–1:20 (원본 250~280초) · 1위", note: "정답 라벨 260~262초 · 눈으로 본 넘어짐 269~270초 둘 다 구간 안", images: ["/frames/aihub167-fall/0260.jpg", "/frames/aihub167-fall/0270.jpg"], warn: true },
+  { query: "화장실 문 앞 주저앉음", hit: "bathroom-ir.jpg · 1위", note: "C7 그림은 이 시험 색인에 없었음", images: ["/mm/bathroom-ir.jpg"], warn: true },
+  { query: "부엌에서 낮에 요리", hit: "C1.png · kitchen-day.jpg", note: "그림만 보고 찾음(글 설명 없음)", images: ["/stills/C1.png", "/mm/kitchen-day.jpg"], warn: false },
+];
+$("mmRows").innerHTML = MULTIMODAL_TEST.map((r) => `<div class="mm-row"><div class="mm-q">「${escapeHtml(r.query)}」</div><div class="mm-hit"><b>${r.warn ? "⚠ " : ""}${escapeHtml(r.hit)}</b><br><span class="note">${escapeHtml(r.note)}</span></div><div class="mm-imgs">${r.images.map((src) => `<img loading="lazy" src="${src}" onerror="this.remove()">`).join("")}</div></div>`).join("");
 const HOME_CLIP_LINE = /^- (\d{4}-\d{2}-\d{2})\((.)\) (\d{2}:\d{2}) · (.+?) CCTV 영상 (C\d+) \[\+(\d+)초\] (.+)$/gm;
 
 async function loadHomeClips() {

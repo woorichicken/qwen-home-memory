@@ -221,6 +221,8 @@ Bun.serve({
       const file = Bun.file(`data/clips/${clip[1]}`);
       return (await file.exists()) ? new Response(file, { headers: { "Content-Type": "video/mp4" } }) : new Response("not found", { status: 404 });
     }
+    const multimodalImage = /^\/mm\/(bathroom-ir|kitchen-day)\.jpg$/.exec(url.pathname);
+    if (multimodalImage) return new Response(Bun.file(`data/multimodal-test/${multimodalImage[1]}.jpg`));
     const still = /^\/stills\/(C\d+\.(?:png|jpg))$/.exec(url.pathname);
     if (still) {
       const file = Bun.file(`data/stills/${still[1]}`);

@@ -87,3 +87,11 @@ pre.viewer mark { background: var(--highlight); }
 .thumbs img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-s); display: block; }
 .thumbs figure.warn img { outline: 2px solid var(--red); }
 .thumbs figcaption { font-size: 11px; color: var(--muted); } .thumbs figure.warn figcaption { color: var(--red); font-weight: 600; }
+
+.mm-panel { border: 1px dashed var(--line); border-radius: var(--radius-l); padding: var(--space-2) var(--space-3); margin: var(--space-3) 0 0; font-size: var(--font-size-small); }
+.mm-panel summary { cursor: pointer; }
+.mm-stamp { margin-left: var(--space-2); font-size: var(--font-size-tiny); background: var(--surface-chip); border-radius: var(--radius-pill); padding: 2px 8px; color: var(--ink-soft); }
+.mm-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.mm-row { display: flex; flex-direction: column; gap: var(--space-1); }
+.mm-q { font-weight: 600; } .mm-hit .note { margin: 0; }
+.mm-imgs { display: flex; gap: var(--space-1); } .mm-imgs img { width: 50%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-s); }

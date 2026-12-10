@@ -1,0 +1,1169 @@
+{
+ "question": "엄마 이번 주에 넘어진 적 있어?",
+ "recordedAt": "12-10 14:37",
+ "host": "spark-ts",
+ "events": [
+  {
+   "event": "start",
+   "data": {
+    "command": "autorag search \"엄마 이번 주에 넘어진 적 있어?\" --json",
+    "model": "qwen3.8-flash",
+    "host": "spark-ts"
+   },
+   "ms": 4525
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "Reviewing the query."
+   },
+   "ms": 14429
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마"
+   },
+   "ms": 39226
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙"
+   },
+   "ms": 39226
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상"
+   },
+   "ms": 39226
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상/주"
+   },
+   "ms": 39226
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상/주저앉음 언급"
+   },
+   "ms": 39229
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상/주저앉음 언급을"
+   },
+   "ms": 39229
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상/주저앉음 언급을 카"
+   },
+   "ms": 39229
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상/주저앉음 언급을 카톡"
+   },
+   "ms": 39229
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상/주저앉음 언급을 카톡·일"
+   },
+   "ms": 39234
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상/주저앉음 언급을 카톡·일지·CCT"
+   },
+   "ms": 39234
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상/주저앉음 언급을 카톡·일지·CCTV 기록에서 정확"
+   },
+   "ms": 39330
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "이번 주 엄마 낙상/주저앉음 언급을 카톡·일지·CCTV 기록에서 정확히 찾기"
+   },
+   "ms": 39330
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "preliminary",
+    "response": {
+     "answer": "**네 — 완전히 쓰러진 것은 아니고, 12-05(토) 새벽 3시쯤 화장실에서 나오다 다리에 힘이 빠져 욕실 앞에서 주저앉은 일이 한 번 있습니다.** 본인이 \"무릎부터 앉았다, 혼자 일어났다\"고 했고, 오른쪽 무릎에 2cm 정도 멍이 생겼지만 붓기는 없고 머리 충돌은 없었습니다 [1][2]. 집 CCTV 12-05 03:10 욕실 앞 장면에서도 문 손잡이를 짚고 바닥에 주저앉은 자세가 확인됩니다 [3].\n\n주변 정황과 경미한 에피소드:\n- 12-03(목) 밤 어두운 복도에서 한 번 휘청한 장면이 찍혀 있고 [3], 12-04부터는 \"일어날 때 어지럽다\"는 호소가 이어졌습니다 [4]. 서연이는 \"복도 스위치가 방 반대편 끝에 있어서 깜깜한 데로 다니신 게 그 때문\"이라고 정리했습니다 [1].\n- 시점은 12-03 새 약(이뇨제) 시작 후 밤 소변 횟수가 1회→2~3회로 늘어난 직후라, 야간 이동이 잦아진 것이 직접 원인으로 보입니다 [2][4].\n- 이후 경과: 12-05 오후 요양보호사가 무릎 확인(멍 2cm, 붓기 없음, 보행 시 심한 통증 없음) [1], 12-06 아들 민호 방문 시 \"멍이 많이 빠졌다\" [1], 12-07 아침엔 \"오늘은 좀 낫다\" [1]. 센서등·손잡이·문턱 경사판 조치进行中이고, 12-09 재진 때 어지럼·야간 배뇨·주저앉음을 모두 전달하기로 했습니다 [5].\n\n참고로 넘어져 바닥에 누운 장면이 기록된 영상(aihub167-fall, 04:34경)은 복지관형 공용 실내에서 찍은 시험 영상으로, 엄마와 무관하므로 이번 주 사건에서 제외했습니다 [6].",
+     "results": [
+      {
+       "number": 1,
+       "title": "가족방.txt",
+       "summary": "네 — 완전히 쓰러진 것은 아니고, 12-05(토) 새벽 3시쯤 화장실에서 나오다 다리에 힘이 빠져 욕실 앞에서 주저앉은 일이 한 번 있습니다.** 본인이 \"무릎부터 앉았다, 혼자 일어났다\"고 했고, 오른쪽 무릎에 2cm 정도 멍이 생겼지만 붓기는 없고 머리 충돌은 없었습니다",
+       "source": "corpus/kakao/가족방.txt",
+       "locations": [
+        {
+         "lineStart": 99,
+         "lineEnd": 112
+        },
+        {
+         "lineStart": 113,
+         "lineEnd": 121
+        },
+        {
+         "lineStart": 131,
+         "lineEnd": 146
+        },
+        {
+         "lineStart": 147,
+         "lineEnd": 165
+        }
+       ]
+      },
+      {
+       "number": 2,
+       "title": "call-20261205-1010.md",
+       "summary": "네 — 완전히 쓰러진 것은 아니고, 12-05(토) 새벽 3시쯤 화장실에서 나오다 다리에 힘이 빠져 욕실 앞에서 주저앉은 일이 한 번 있습니다.** 본인이 \"무릎부터 앉았다, 혼자 일어났다\"고 했고, 오른쪽 무릎에 2cm 정도 멍이 생겼지만 붓기는 없고 머리 충돌은 없었습니다",
+       "source": "corpus/calls/call-20261205-1010.md",
+       "locations": [
+        {
+         "lineStart": 1,
+         "lineEnd": 8
+        }
+       ]
+      },
+      {
+       "number": 3,
+       "title": "home-cctv.md",
+       "summary": "집 CCTV 12-05 03:10 욕실 앞 장면에서도 문 손잡이를 짚고 바닥에 주저앉은 자세가 확인됩니다",
+       "source": "corpus/scenes/home-cctv.md",
+       "locations": [
+        {
+         "lineStart": 13,
+         "lineEnd": 15,
+         "section": "집 CCTV 장면 기록 — Qwen VL 이 정지 화면에서 쓴 글"
+        }
+       ]
+      },
+      {
+       "number": 4,
+       "title": "call-20261204-0820.md",
+       "summary": "12-03(목) 밤 어두운 복도에서 한 번 휘청한 장면이 찍혀 있고 , 12-04부터는 \"일어날 때 어지럽다\"는 호소가 이어졌습니다",
+       "source": "corpus/calls/call-20261204-0820.md",
+       "locations": [
+        {
+         "lineStart": 1,
+         "lineEnd": 8
+        }
+       ]
+      },
+      {
+       "number": 5,
+       "title": "call-20261207-1930.md",
+       "summary": "센서등·손잡이·문턱 경사판 조치进行中이고, 12-09 재진 때 어지럼·야간 배뇨·주저앉음을 모두 전달하기로 했습니다",
+       "source": "corpus/calls/call-20261207-1930.md",
+       "locations": [
+        {
+         "lineStart": 1,
+         "lineEnd": 8
+        }
+       ]
+      },
+      {
+       "number": 6,
+       "title": "aihub167-fall.md",
+       "summary": "참고로 넘어져 바닥에 누운 장면이 기록된 영상(aihub167-fall, 04:34경)은 복지관형 공용 실내에서 찍은 시험 영상으로, 엄마와 무관하므로 이번 주 사건에서 제외했습니다",
+       "source": "corpus/scenes/aihub167-fall.md",
+       "locations": [
+        {
+         "lineStart": 57,
+         "lineEnd": 60,
+         "section": "영상 장면 기록 — aihub167-fall"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "ms": 93807
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C"
+   },
+   "ms": 115068
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복"
+   },
+   "ms": 115097
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘"
+   },
+   "ms": 115126
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·"
+   },
+   "ms": 115154
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7"
+   },
+   "ms": 115175
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7 주저앉음"
+   },
+   "ms": 115204
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7 주저앉음 원문 확인"
+   },
+   "ms": 115231
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7 주저앉음 원문 확인 ("
+   },
+   "ms": 115257
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7 주저앉음 원문 확인 (정"
+   },
+   "ms": 115282
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7 주저앉음 원문 확인 (정지화면"
+   },
+   "ms": 115342
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7 주저앉음 원문 확인 (정지화면 기록 vs"
+   },
+   "ms": 115342
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7 주저앉음 원문 확인 (정지화면 기록 vs 연출"
+   },
+   "ms": 115358
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7 주저앉음 원문 확인 (정지화면 기록 vs 연출 기록 구분"
+   },
+   "ms": 115383
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C3 복도 휘청·C7 주저앉음 원문 확인 (정지화면 기록 vs 연출 기록 구분)"
+   },
+   "ms": 115411
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새"
+   },
+   "ms": 115862
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12"
+   },
+   "ms": 115886
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12-03 시작"
+   },
+   "ms": 115924
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12-03 시작·"
+   },
+   "ms": 115940
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12-03 시작·밤 소"
+   },
+   "ms": 115964
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12-03 시작·밤 소변 1→"
+   },
+   "ms": 115991
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12-03 시작·밤 소변 1→2~"
+   },
+   "ms": 116018
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12-03 시작·밤 소변 1→2~3회·"
+   },
+   "ms": 116046
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12-03 시작·밤 소변 1→2~3회·주"
+   },
+   "ms": 116076
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12-03 시작·밤 소변 1→2~3회·주저앉음 기록"
+   },
+   "ms": 116106
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "새 약 12-03 시작·밤 소변 1→2~3회·주저앉음 기록 원문 확인"
+   },
+   "ms": 116119
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "1"
+   },
+   "ms": 135934
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03"
+   },
+   "ms": 135964
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 복"
+   },
+   "ms": 135996
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 복도 C3 영상"
+   },
+   "ms": 136032
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 복도 C3 영상 프레임 기록"
+   },
+   "ms": 136071
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 복도 C3 영상 프레임 기록에서 휘청 여부"
+   },
+   "ms": 136109
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 복도 C3 영상 프레임 기록에서 휘청 여부 원"
+   },
+   "ms": 136139
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 복도 C3 영상 프레임 기록에서 휘청 여부 원문 확인"
+   },
+   "ms": 136180
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'"
+   },
+   "ms": 150498
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'휘청' 언급"
+   },
+   "ms": 150498
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'휘청' 언급이 관찰"
+   },
+   "ms": 150518
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'휘청' 언급이 관찰 기록인지"
+   },
+   "ms": 150565
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'휘청' 언급이 관찰 기록인지 카"
+   },
+   "ms": 150583
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'휘청' 언급이 관찰 기록인지 카톡/"
+   },
+   "ms": 150624
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'휘청' 언급이 관찰 기록인지 카톡/연"
+   },
+   "ms": 150648
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'휘청' 언급이 관찰 기록인지 카톡/연출 기록"
+   },
+   "ms": 150691
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'휘청' 언급이 관찰 기록인지 카톡/연출 기록인지 출처"
+   },
+   "ms": 150724
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "'휘청' 언급이 관찰 기록인지 카톡/연출 기록인지 출처 확정"
+   },
+   "ms": 150758
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연"
+   },
+   "ms": 151495
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명"
+   },
+   "ms": 151497
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명 파일"
+   },
+   "ms": 151535
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명 파일의"
+   },
+   "ms": 151536
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명 파일의 12-0"
+   },
+   "ms": 151573
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명 파일의 12-03 C"
+   },
+   "ms": 151609
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명 파일의 12-03 C3 문"
+   },
+   "ms": 151639
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명 파일의 12-03 C3 문구 원"
+   },
+   "ms": 151667
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명 파일의 12-03 C3 문구 원문 확인"
+   },
+   "ms": 151707
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "scenes"
+   },
+   "ms": 155178
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "scenes 폴더"
+   },
+   "ms": 155205
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "scenes 폴더 파일"
+   },
+   "ms": 155225
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "scenes 폴더 파일 목록"
+   },
+   "ms": 155256
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "scenes 폴더 파일 목록과 12"
+   },
+   "ms": 155275
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "scenes 폴더 파일 목록과 12-03 관련"
+   },
+   "ms": 155302
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "scenes 폴더 파일 목록과 12-03 관련 문"
+   },
+   "ms": 155329
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "scenes 폴더 파일 목록과 12-03 관련 문장"
+   },
+   "ms": 155788
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "scenes 폴더 파일 목록과 12-03 관련 문장 확인"
+   },
+   "ms": 155788
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연"
+   },
+   "ms": 158417
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명 파일"
+   },
+   "ms": 158448
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "연출 장면 설명 파일의 실제 경로 확인"
+   },
+   "ms": 158477
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "주"
+   },
+   "ms": 175673
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "주저앉음 발생"
+   },
+   "ms": 175711
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "주저앉음 발생일 12"
+   },
+   "ms": 175737
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "주저앉음 발생일 12-05가"
+   },
+   "ms": 175775
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "주저앉음 발생일 12-05가 토요일인지"
+   },
+   "ms": 175798
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "주저앉음 발생일 12-05가 토요일인지 확인"
+   },
+   "ms": 175811
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "1"
+   },
+   "ms": 189275
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03"
+   },
+   "ms": 189292
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 휘청 주장"
+   },
+   "ms": 189308
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 휘청 주장이"
+   },
+   "ms": 189347
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 휘청 주장이 관"
+   },
+   "ms": 189375
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 휘청 주장이 관측 기록에 없어"
+   },
+   "ms": 189409
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 휘청 주장이 관측 기록에 없어 문"
+   },
+   "ms": 189442
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 휘청 주장이 관측 기록에 없어 문장 정"
+   },
+   "ms": 189472
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "12-03 휘청 주장이 관측 기록에 없어 문장 정정"
+   },
+   "ms": 189504
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "revision",
+    "revision": {
+     "op": "replace",
+     "claimId": "c4",
+     "original": "- 12-03(목) 밤 어두운 복도에서 한 번 휘청한 장면이 찍혀 있고 [3], 12-04부터는 \"일어날 때 어지럽다\"는 호소가 이어졌습니다 [4]. 서연이는 \"복도 스위치가 방 반대편 끝에 있어서 깜깜한 데로 다니신 게 그 때문\"이라고 정리했습니다 [1].",
+     "replacement": "- 12-04(금) 아침 통화에서 \"아침에 일어나는데 핑 돌더라\", \"복도가 깜깜해서 벽 짚고 갔다\"는 말이 있었고 12-04부터 일어날 때 어지럼 호소가 이어졌습니다 [4]. 12-03(목) 밤 복도 CCTV에는 어둠 속에서 벽과 스위치를 더듬으며 걷는 모습만 찍혀 있고(23:20, 조명은 어두움), '휘청' 자체는 관측 기록에 없고 서연이가 \"그래서 휘청하신 거구나\"라고 추리한 표현입니다 [1][3][7].",
+     "reason": "'12-03 휘청 장면이 찍혀 있다'는 관찰 기록(정지·영상 CCTV)에 없고, '휘청'은 카톡에서 서연이 한 추측 발언임. 일지는 12-04부터 어지럼 호소로 기록."
+    }
+   },
+   "ms": 205150
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C"
+   },
+   "ms": 207391
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상"
+   },
+   "ms": 207429
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의"
+   },
+   "ms": 207457
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운"
+   },
+   "ms": 207492
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부("
+   },
+   "ms": 207515
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조"
+   },
+   "ms": 207553
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진"
+   },
+   "ms": 207580
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태"
+   },
+   "ms": 208515
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태 3"
+   },
+   "ms": 208515
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태 3~9"
+   },
+   "ms": 208515
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태 3~9초 연속"
+   },
+   "ms": 208515
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태 3~9초 연속 주"
+   },
+   "ms": 208515
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태 3~9초 연속 주저앉음)"
+   },
+   "ms": 208515
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태 3~9초 연속 주저앉음) 추가"
+   },
+   "ms": 208515
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C"
+   },
+   "ms": 211943
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임"
+   },
+   "ms": 211972
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부("
+   },
+   "ms": 212002
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명"
+   },
+   "ms": 212028
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태"
+   },
+   "ms": 212057
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태 3~9초"
+   },
+   "ms": 212081
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태 3~9초 연속 주저앉"
+   },
+   "ms": 212104
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "progress",
+    "text": "C7 영상 프레임의 새로운 세부(조명 꺼진 상태 3~9초 연속 주저앉음) 추가"
+   },
+   "ms": 212133
+  },
+  {
+   "event": "agent",
+   "data": {
+    "type": "revision",
+    "revision": {
+     "op": "add",
+     "replacement": "같은 시각(12-05 03:10)의 영상 프레임 기록은 더 자세히 잡아, 시작 3초째부터 9초째까지 ⚠ 주저앉음 상태가 연속으로 찍혀 있고 당시 조명은 꺼진 상태로 적혀 있습니다 — \"스위치가 저 끝에 있어서 그냥 간다\"는 엄마 말씀과 맞는 정황입니다 [7].",
+     "reason": "영상 프레임 기록은 정지 화면 설명에는 없던 세부(조명이 꺼진 상태에서의 연속 주저앉음)를 보여주어 위험 정황을 보강."
+    }
+   },
+   "ms": 222329
+  },
+  {
+   "event": "agent",
+   "data": {
+    "answer": "**네 — 완전히 쓰러진 것은 아니고, 12-05(토) 새벽 3시쯤 화장실에서 나오다 다리에 힘이 빠져 욕실 앞에서 주저앉은 일이 한 번 있습니다.** 본인이 \"무릎부터 앉았다, 혼자 일어났다\"고 했고, 오른쪽 무릎에 2cm 정도 멍이 생겼지만 붓기는 없고 머리 충돌은 없었습니다 [1][2]. 집 CCTV 12-05 03:10 욕실 앞 장면에서도 문 손잡이를 짚고 바닥에 주저앉은 자세가 확인됩니다 [3].\n\n주변 정황과 경미한 에피소드:\n- 12-04(금) 아침 통화에서 \"아침에 일어나는데 핑 돌더라\", \"복도가 깜깜해서 벽 짚고 갔다\"는 말이 있었고 12-04부터 일어날 때 어지럼 호소가 이어졌습니다 [4]. 12-03(목) 밤 복도 CCTV에는 어둠 속에서 벽과 스위치를 더듬으며 걷는 모습만 찍혀 있고(23:20, 조명은 어두움), '휘청' 자체는 관측 기록에 없고 서연이가 \"그래서 휘청하신 거구나\"라고 추리한 표현입니다 [1][3][7].\n- 시점은 12-03 새 약(이뇨제) 시작 후 밤 소변 횟수가 1회→2~3회로 늘어난 직후라, 야간 이동이 잦아진 것이 직접 원인으로 보입니다 [2][4].\n- 이후 경과: 12-05 오후 요양보호사가 무릎 확인(멍 2cm, 붓기 없음, 보행 시 심한 통증 없음) [1], 12-06 아들 민호 방문 시 \"멍이 많이 빠졌다\" [1], 12-07 아침엔 \"오늘은 좀 낫다\" [1]. 센서등·손잡이·문턱 경사판 조치进行中이고, 12-09 재진 때 어지럼·야간 배뇨·주저앉음을 모두 전달하기로 했습니다 [5].\n\n참고로 넘어져 바닥에 누운 장면이 기록된 영상(aihub167-fall, 04:34경)은 복지관형 공용 실내에서 찍은 시험 영상으로, 엄마와 무관하므로 이번 주 사건에서 제외했습니다 [6].\n\n같은 시각(12-05 03:10)의 영상 프레임 기록은 더 자세히 잡아, 시작 3초째부터 9초째까지 ⚠ 주저앉음 상태가 연속으로 찍혀 있고 당시 조명은 꺼진 상태로 적혀 있습니다 — \"스위치가 저 끝에 있어서 그냥 간다\"는 엄마 말씀과 맞는 정황입니다 [7].",
+    "results": [
+     {
+      "number": 1,
+      "title": "가족방.txt",
+      "summary": "네 — 완전히 쓰러진 것은 아니고, 12-05(토) 새벽 3시쯤 화장실에서 나오다 다리에 힘이 빠져 욕실 앞에서 주저앉은 일이 한 번 있습니다.** 본인이 \"무릎부터 앉았다, 혼자 일어났다\"고 했고, 오른쪽 무릎에 2cm 정도 멍이 생겼지만 붓기는 없고 머리 충돌은 없었습니다",
+      "source": "corpus/kakao/가족방.txt",
+      "locations": [
+       {
+        "lineStart": 99,
+        "lineEnd": 112
+       },
+       {
+        "lineStart": 113,
+        "lineEnd": 121
+       },
+       {
+        "lineStart": 131,
+        "lineEnd": 146
+       },
+       {
+        "lineStart": 147,
+        "lineEnd": 165
+       }
+      ]
+     },
+     {
+      "number": 2,
+      "title": "call-20261205-1010.md",
+      "summary": "네 — 완전히 쓰러진 것은 아니고, 12-05(토) 새벽 3시쯤 화장실에서 나오다 다리에 힘이 빠져 욕실 앞에서 주저앉은 일이 한 번 있습니다.** 본인이 \"무릎부터 앉았다, 혼자 일어났다\"고 했고, 오른쪽 무릎에 2cm 정도 멍이 생겼지만 붓기는 없고 머리 충돌은 없었습니다",
+      "source": "corpus/calls/call-20261205-1010.md",
+      "locations": [
+       {
+        "lineStart": 1,
+        "lineEnd": 8
+       }
+      ]
+     },
+     {
+      "number": 3,
+      "title": "home-cctv.md",
+      "summary": "집 CCTV 12-05 03:10 욕실 앞 장면에서도 문 손잡이를 짚고 바닥에 주저앉은 자세가 확인됩니다",
+      "source": "corpus/scenes/home-cctv.md",
+      "locations": [
+       {
+        "lineStart": 13,
+        "lineEnd": 15,
+        "section": "집 CCTV 장면 기록 — Qwen VL 이 정지 화면에서 쓴 글"
+       }
+      ]
+     },
+     {
+      "number": 4,
+      "title": "call-20261204-0820.md",
+      "summary": "12-04(금) 아침 통화에서 \"아침에 일어나는데 핑 돌더라\", \"복도가 깜깜해서 벽 짚고 갔다\"는 말이 있었고 12-04부터 일어날 때 어지럼 호소가 이어졌습니다",
+      "source": "corpus/calls/call-20261204-0820.md",
+      "locations": [
+       {
+        "lineStart": 1,
+        "lineEnd": 8
+       }
+      ]
+     },
+     {
+      "number": 7,
+      "title": "home-cctv-video.md",
+      "summary": "12-03(목) 밤 복도 CCTV에는 어둠 속에서 벽과 스위치를 더듬으며 걷는 모습만 찍혀 있고(23:20, 조명은 어두움), '휘청' 자체는 관측 기록에 없고 서연이가 \"그래서 휘청하신 거구나\"라고 추리한 표현입니다",
+      "source": "corpus/scenes/home-cctv-video.md",
+      "locations": [
+       {
+        "lineStart": 18,
+        "lineEnd": 25,
+        "section": "집 CCTV 영상 기록 — Qwen VL 이 영상 프레임에서 쓴 글"
+       }
+      ]
+     },
+     {
+      "number": 5,
+      "title": "call-20261207-1930.md",
+      "summary": "센서등·손잡이·문턱 경사판 조치进行中이고, 12-09 재진 때 어지럼·야간 배뇨·주저앉음을 모두 전달하기로 했습니다",
+      "source": "corpus/calls/call-20261207-1930.md",
+      "locations": [
+       {
+        "lineStart": 1,
+        "lineEnd": 8
+       }
+      ]
+     },
+     {
+      "number": 6,
+      "title": "aihub167-fall.md",
+      "summary": "참고로 넘어져 바닥에 누운 장면이 기록된 영상(aihub167-fall, 04:34경)은 복지관형 공용 실내에서 찍은 시험 영상으로, 엄마와 무관하므로 이번 주 사건에서 제외했습니다",
+      "source": "corpus/scenes/aihub167-fall.md",
+      "locations": [
+       {
+        "lineStart": 57,
+        "lineEnd": 60,
+        "section": "영상 장면 기록 — aihub167-fall"
+       }
+      ]
+     }
+    ]
+   },
+   "ms": 291417
+  },
+  {
+   "event": "done",
+   "data": {
+    "exitCode": 0,
+    "seconds": 291,
+    "stderr": []
+   },
+   "ms": 291463
+  }
+ ]
+}
