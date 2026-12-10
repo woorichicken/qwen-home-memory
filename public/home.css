@@ -224,7 +224,7 @@
 .home-conn-privacy svg, .home-consent svg { width: var(--size-icon-sm); height: var(--size-icon-sm); flex: none; fill: none; stroke: currentColor; stroke-width: var(--stroke); stroke-linecap: round; stroke-linejoin: round; }
 .home-conn-privacy svg { color: var(--color-success); }
 .home-drop { padding: var(--space-4); gap: var(--space-1); }
-.home-conn-files { gap: var(--space-1-5); font-size: var(--text-footnote); line-height: var(--leading-footnote); }
+.home-conn-files { margin: 0; gap: var(--space-1-5); font-size: var(--text-footnote); line-height: var(--leading-footnote); }
 .home-conn-empty { padding: var(--space-2) var(--space-4); }
 .home-conn-empty .ds-empty-text { max-width: none; color: var(--color-ink-2); }
 
