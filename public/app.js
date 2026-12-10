@@ -23,7 +23,9 @@ const MAX_THUMBS = 4;
 const CALL_PREVIEW_CHARS = 120;
 const DAY_LINE_CHARS = 60;
 const TODAY_KAKAO_ROWS = 8;
-const VIEW_NAMES = { 1: "오늘 한눈에", 2: "평소와 다른 신호", 3: "질문", 4: "질문 › 근거 열기", 5: "한 주 타임라인", 6: "장면 기록" };
+const SERVICE_NAME = "엄마 집 기억";
+const VIEW_NAMES = { 1: "오늘 한눈에", 2: "평소와 다른 신호", 3: "질문", 4: "질문 › 근거 열기", 5: "한 주 타임라인", 6: "장면 기록", 8: "기록 연결", s1: "시작", s2: "시작", s3: "시작" };
+const VIEWS = ["1", "2", "3", "4", "5", "6", "8", "s1", "s2", "s3"];
 const SEV = { red: { label: "빨강", tile: "err", chip: "err" }, orange: { label: "주황", tile: "warn", chip: "warn" }, yellow: { label: "노랑", tile: "", chip: "" } };
 const KIND_ICON = { scene: "camera", kakao: "chat", call: "phone", doc: "doc", visit: "note", video: "camera" };
 const KIND_LABEL = { scene: "집 CCTV(연출)", kakao: "카톡", call: "통화", doc: "문서", visit: "일지", video: "영상 프레임" };
@@ -473,8 +475,25 @@ function renderChips() {
   $("mmRows").innerHTML = MULTIMODAL_TEST.map((r) => `<div class="app-mm-row"><b>「${esc(r.query)}」</b><span class="${r.warn ? "app-warn" : ""}">${r.warn ? "⚠ " : ""}${esc(r.hit)}</span><small>${esc(r.note)}</small><div class="app-mm-imgs">${r.images.map((src) => `<img loading="lazy" src="${src}" alt="" onerror="this.remove()">`).join("")}</div></div>`).join("");
 }
 
-function show(n) {
+function renderConnect() {
+  const s = state.overview.sources;
+  Object.entries({ statKakao: s.kakaoLines, statCalls: s.calls, statDocs: s.docs, statScenes: s.scenes, statFrames: s.videoFrames }).forEach(([id, value]) => { $(id).textContent = value; });
+  $("camRows").innerHTML = CAMERAS.map((cam) => {
+    const scenes = state.scenes.filter((x) => x.place === cam);
+    const latest = scenes.at(-1);
+    return latest ? `<div class="home-cam-mini" data-open-scene="${latest.id}" role="button">${shot(latest, "home-shot--thumb")}<b>${cam}</b><span>장면 ${scenes.length} · 마지막 ${latest.day} ${latest.time}</span></div>` : "";
+  }).join("");
+}
+
+function applyServiceName() {
+  document.querySelectorAll("[data-service-name]").forEach((el) => { el.textContent = SERVICE_NAME; });
+  document.title = `${SERVICE_NAME} — 부모님 집 영상·카톡·통화·진료 기록을 한 곳에`;
+}
+
+function show(view) {
+  const n = Number(view) || view;
   $("app").dataset.view = String(n === 4 ? 3 : n);
+  document.querySelectorAll("[data-step]").forEach((li) => li.classList.toggle("is-on", li.dataset.step === view));
   document.querySelectorAll("[data-go]").forEach((a) => a.classList.toggle("is-active", Number(a.dataset.go) === (n === 4 ? 3 : n)));
   $("crumb").textContent = VIEW_NAMES[n] ?? VIEW_NAMES[1];
   if (n !== 3 && n !== 4) $("scroll").scrollTop = 0;
@@ -503,15 +522,16 @@ $("allKakao").onchange = renderWeek;
 $("drawerClose").onclick = closeDrawer;
 $("scrim").onclick = closeDrawer;
 $("askForm").onsubmit = (e) => { e.preventDefault(); ask($("qInput").value.trim()); };
-const route = () => show(Number(location.hash.slice(1)) || 1);
+const route = () => { const view = location.hash.slice(1); show(VIEWS.includes(view) ? view : "1"); };
 window.addEventListener("hashchange", route);
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT") return;
   if (e.key === "Escape") closeDrawer();
-  if ("12356".includes(e.key) && e.key.length === 1) location.hash = e.key;
+  if ("123568".includes(e.key) && e.key.length === 1) location.hash = e.key;
 });
 
 async function boot() {
+  applyServiceName();
   route();
   renderChips();
   const getJson = async (url) => (await fetch(url)).json();
@@ -523,6 +543,6 @@ async function boot() {
     if (response.ok) state.sceneFileLines[path] = (await response.text()).split("\n");
   }));
   Object.assign(state, { overview, signals, events, scenes: events.filter((e) => e.kind === "scene" && stillIdOf(e)).map(toScene) });
-  renderToday(); renderSignals(); renderWeek(); renderCams(); renderClips(); renderPublicVideo();
+  renderToday(); renderSignals(); renderWeek(); renderCams(); renderClips(); renderPublicVideo(); renderConnect();
 }
 boot();

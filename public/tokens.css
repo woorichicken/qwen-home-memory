@@ -98,3 +98,7 @@
   --color-overlay: rgba(17, 17, 18, .62);
   --ratio-frame: 16 / 9;
 }
+:root {
+  --text-display: 28px; --leading-display: 36px;
+  --size-onboard: 560px;
+}

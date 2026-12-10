@@ -19,14 +19,14 @@
       <a class="ds-rail-btn" href="#5" data-go="5" title="한 주 타임라인 (5)"><svg><use href="/icons.svg#calendar"/></svg></a>
       <a class="ds-rail-btn" href="#6" data-go="6" title="장면 기록 (6)"><svg><use href="/icons.svg#camera"/></svg></a>
       <span class="ds-rail-rule"></span>
-      <span class="ds-rail-btn" title="모은 기록 — 카톡 · 통화 · 문서 · 장면"><svg><use href="/icons.svg#library"/></svg></span>
+      <a class="ds-rail-btn" href="#8" data-go="8" title="기록 연결 (8)"><svg><use href="/icons.svg#link"/></svg></a>
     </div>
   </nav>
 
   <main class="ds-main">
     <div class="ds-main-fade"></div>
     <div class="ds-bar-top">
-      <span class="ds-pill"><svg><use href="/icons.svg#menu3"/></svg><span>엄마 집 기억 · <b class="home-crumb" id="crumb">오늘 한눈에</b></span></span>
+      <span class="ds-pill"><svg><use href="/icons.svg#menu3"/></svg><span><span data-service-name>엄마 집 기억</span> · <b class="home-crumb" id="crumb">오늘 한눈에</b></span></span>
       <span class="ds-pill ds-pill--float home-band" id="band">기록을 모으는 중…</span>
     </div>
 
@@ -100,6 +100,76 @@
         <div class="app-frames" id="fallFrames"></div>
         <details class="app-allframes"><summary>공개 시험 영상 전체 프레임 기록</summary><div class="app-frames app-frames--small" id="frames"></div></details>
       </section>
+
+      <section class="home-view home-wide home-connect" data-for="8">
+        <header class="home-head">
+          <h1 class="home-title">기록 연결 <span class="home-title-sub">어머니 집 기록을 어디서 가져올지</span></h1>
+          <p class="home-note"><span class="ds-chip">가상 데모 데이터</span>「연결됨(데모 데이터)」은 데모 파일을 넣어 둔 것이고, 실제 계정·기기에 붙지 않았습니다. 「준비 중」은 아직 화면만 있습니다.</p>
+        </header>
+        <div class="home-index-stats" aria-label="색인된 건수">
+          <div class="home-stat"><span>카톡</span><b id="statKakao">170</b><small>줄</small></div>
+          <div class="home-stat"><span>통화</span><b id="statCalls">4</b><small>건</small></div>
+          <div class="home-stat"><span>문서</span><b id="statDocs">4</b><small>개</small></div>
+          <div class="home-stat"><span>장면</span><b id="statScenes">8</b><small>개</small></div>
+          <div class="home-stat"><span>프레임</span><b id="statFrames">93</b><small>장</small></div>
+          <p class="home-stat-note">AutoRAG 색인에 들어간 건수 · 마지막 색인 12-07(월) 20:20 기록까지</p>
+        </div>
+
+        <div class="home-conn-grid">
+          <article class="ds-card home-conn home-conn--wide">
+            <header class="home-conn-head"><span class="ds-tile ds-tile--run"><svg><use href="/icons.svg#camera"/></svg></span><span class="home-conn-title"><b>집 카메라 5대</b><small>영상에서 그림을 뽑아 Qwen VL 이 글로 적고 색인에 넣습니다</small></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨(데모 데이터)</span></header>
+            <p class="home-conn-meta">장면 8 · 프레임 93 · 마지막 장면 12-06(일) 01:40 거실</p>
+            <div class="home-cams-mini" id="camRows"></div>
+            <div class="home-conn-how">
+              <span class="ds-label home-conn-ways-label">연결 방법 — 둘 중 하나</span>
+              <div class="home-conn-ways">
+                <div class="ds-option home-conn-way"><span class="ds-tile"><svg><use href="/icons.svg#link"/></svg></span><span class="ds-row-text"><span class="ds-row-title">카메라 앱 계정으로 연결</span><span class="ds-row-sub">집 카메라 앱에 로그인해 카메라 목록을 가져옵니다</span></span><span class="ds-chip">준비 중</span></div>
+                <div class="home-conn-rtsp"><span class="ds-label">또는 RTSP 주소 — 카메라마다 하나</span>
+                  <form class="ds-field" onsubmit="return false"><input placeholder="rtsp://192.168.0.21:554/stream1" aria-label="RTSP 주소" disabled><button class="ds-button ds-button--soft" type="button" disabled>연결 시험</button></form>
+                  <span class="home-conn-hint"><span class="ds-chip">준비 중</span> 주소 · 계정 비밀번호는 이 기기에만 저장하는 것으로 설계</span></div>
+              </div>
+            </div>
+            <p class="home-conn-privacy"><svg><use href="/icons.svg#shield"/></svg>「욕실 안」에는 카메라를 두지 않습니다 — 욕실 앞 복도까지만. 어머니가 끄면 그 뒤 장면은 모으지 않습니다.</p>
+          </article>
+
+          <article class="ds-card home-conn">
+            <header class="home-conn-head"><span class="ds-tile"><svg><use href="/icons.svg#chat"/></svg></span><span class="home-conn-title"><b>카카오톡 가족방</b><small>대화 내보내기 파일(.txt)을 올립니다</small></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨(데모 데이터)</span></header>
+            <p class="home-conn-meta">가족방.txt · 메시지 170줄 · 마지막 대화 12-07(월) 20:20</p>
+            <div class="ds-drop home-drop"><span class="ds-drop-icon"><svg><use href="/icons.svg#upload"/></svg></span><p class="ds-drop-title">새 내보내기 파일 올리기</p><p class="ds-drop-text">카카오톡 › 채팅방 설정 › 대화 내보내기 › 텍스트만</p></div>
+          </article>
+
+          <article class="ds-card home-conn">
+            <header class="home-conn-head"><span class="ds-tile"><svg><use href="/icons.svg#phone"/></svg></span><span class="home-conn-title"><b>통화 녹음</b><small>휴대폰 녹음 폴더의 가족 통화 · Qwen 받아쓰기</small></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨(데모 데이터)</span></header>
+            <p class="home-conn-meta">4건 · 마지막 통화 12-07(월) 19:30</p>
+            <div class="ds-rows home-conn-files">
+              <div class="ds-file"><span class="ds-fav">M4A</span>12-02 18:30 서연 → 엄마</div>
+              <div class="ds-file"><span class="ds-fav">M4A</span>12-04 08:20 민호 → 엄마</div>
+              <div class="ds-file"><span class="ds-fav">M4A</span>12-05 10:10 서연 → 은숙 선생님</div>
+              <div class="ds-file"><span class="ds-fav">M4A</span>12-07 19:30 서연 ↔ 민호</div>
+            </div>
+            <button class="ds-button ds-button--soft" type="button" disabled><svg><use href="/icons.svg#folder"/></svg>녹음 폴더 고르기 · 준비 중</button>
+          </article>
+
+          <article class="ds-card home-conn">
+            <header class="home-conn-head"><span class="ds-tile"><svg><use href="/icons.svg#doc"/></svg></span><span class="home-conn-title"><b>진료 · 약 문서</b><small>처방·복약 안내, 진료 소견, 방문 일지 — 사진이나 PDF</small></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨(데모 데이터)</span></header>
+            <p class="home-conn-meta">4개 · 마지막 문서 12-07(월) 방문 일지</p>
+            <div class="ds-rows home-conn-files">
+              <div class="ds-file"><span class="ds-fav">PDF</span>처방·복약 안내 11-18</div>
+              <div class="ds-file"><span class="ds-fav">PDF</span>진료 소견 요약 12-02</div>
+              <div class="ds-file"><span class="ds-fav">PDF</span>처방·복약 안내 12-02(변경 후)</div>
+              <div class="ds-file"><span class="ds-fav">PDF</span>요양보호사 방문 일지 12-01~12-07</div>
+            </div>
+            <button class="ds-button ds-button--soft" type="button"><svg><use href="/icons.svg#upload"/></svg>사진 · PDF 올리기</button>
+          </article>
+
+          <article class="ds-card home-conn">
+            <header class="home-conn-head"><span class="ds-tile"><svg><use href="/icons.svg#note"/></svg></span><span class="home-conn-title"><b>Gmail</b><small>진료 예약 · 약국 안내 메일만 — 보낸 사람이 병원 · 약국인 것</small></span><span class="ds-chip">준비 중</span></header>
+            <p class="home-conn-meta">색인 0 · 아직 가져온 메일 없음</p>
+            <div class="ds-empty home-conn-empty"><img class="home-capy home-capy--sm" src="/assets/capybara/cap-23.png" alt=""><p class="ds-empty-text">연결하면 예약 날짜 · 처방 변경 안내가 타임라인에 붙습니다</p></div>
+            <button class="ds-button ds-button--soft" type="button" disabled>Google 계정으로 연결 · 읽기만</button>
+          </article>
+        </div>
+      </section>
     </div>
 
     <div class="ds-composer-dock home-dock" data-for="3 4">
@@ -129,6 +199,54 @@
       </div>
     </div>
   </aside>
+
+  <div class="home-onboard" data-for="s1 s2 s3">
+    <ol class="home-steps" aria-label="시작 단계">
+      <li data-step="s1"><a href="#s1">1 로그인</a></li><li data-step="s2"><a href="#s2">2 가족 초대</a></li><li data-step="s3"><a href="#s3">3 어머니 동의</a></li>
+    </ol>
+
+    <section class="home-ob-card" data-for="s1">
+      <img class="home-capy" src="/assets/capybara/capybara-default.png" alt="엄마 집 에이전트(Qwen 카피바라)">
+      <h1 class="home-ob-title" data-service-name>엄마 집 기억</h1>
+      <p class="home-ob-lead">멀리 계신 어머니 집의 카톡 · 통화 · 문서 · 카메라 장면을 한곳에 모아, 가족이 묻고 근거와 함께 답을 받습니다.</p>
+      <div class="home-ob-actions">
+        <a class="ds-button ds-button--solid ds-button--block" href="#s2">Google 로 계속하기</a>
+        <a class="ds-button ds-button--soft ds-button--block" href="#s2">이메일로 계속하기</a>
+      </div>
+      <p class="home-ob-foot">자녀 계정으로 로그인합니다. 어머니는 계정이 없어도 됩니다 · 목업 — 실제 로그인 아님</p>
+    </section>
+
+    <section class="home-ob-card" data-for="s2">
+      <h1 class="home-ob-title">가족 초대</h1>
+      <p class="home-ob-lead">초대한 가족만 같은 기록과 신호를 봅니다.</p>
+      <div class="ds-rows home-ob-rows">
+        <div class="ds-row"><span class="ds-tile ds-tile--run">서</span><span class="ds-row-text"><span class="ds-row-title">서연 · 딸</span><span class="ds-row-sub">나 · 관리자</span></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>로그인함</span></div>
+        <div class="ds-row"><span class="ds-tile">민</span><span class="ds-row-text"><span class="ds-row-title">민호 · 아들</span><span class="ds-row-sub">카톡으로 초대 링크 보냄</span></span><span class="ds-chip ds-chip--run"><i class="ds-spin"></i>수락 기다림</span></div>
+      </div>
+      <form class="ds-field home-ob-field" onsubmit="return false"><input placeholder="가족 이메일 또는 전화번호" aria-label="초대할 가족"><button class="ds-button ds-button--solid" type="button">초대</button></form>
+      <div class="home-ob-actions home-ob-actions--row"><a class="ds-button ds-button--ghost" href="#s1">뒤로</a><a class="ds-button ds-button--solid" href="#s3">다음 — 어머니 동의</a></div>
+      <p class="home-ob-foot">어머니 동의 전에는 아무 기록도 모으지 않습니다</p>
+    </section>
+
+    <section class="home-ob-card home-ob-card--consent" data-for="s3">
+      <div class="home-ob-hello"><img class="home-capy home-capy--md" src="/assets/capybara/cap-03.png" alt=""><p class="ds-bubble ds-bubble--tail-bottom">어머니께 이 화면을 보여 드리고 함께 읽어 주세요.</p></div>
+      <h1 class="home-ob-title home-ob-title--big">어머니, 이 기록을 모아도 될까요?</h1>
+      <div class="ds-sec-head"><span>무엇을 모으나요</span></div>
+      <div class="ds-choices home-consent">
+        <div class="ds-choice ds-choice--picked"><span><svg><use href="/icons.svg#chat"/></svg>카톡 가족방 대화</span><span class="home-consent-on">모음</span></div>
+        <div class="ds-choice ds-choice--picked"><span><svg><use href="/icons.svg#phone"/></svg>가족과의 통화 녹음</span><span class="home-consent-on">모음</span></div>
+        <div class="ds-choice ds-choice--picked"><span><svg><use href="/icons.svg#doc"/></svg>진료 · 약 문서</span><span class="home-consent-on">모음</span></div>
+        <div class="ds-choice ds-choice--picked"><span><svg><use href="/icons.svg#camera"/></svg>집 카메라 장면 — 부엌 · 현관 · 복도 · 욕실 앞 · 거실</span><span class="home-consent-on">모음</span></div>
+        <div class="ds-choice ds-choice--idle"><span><svg><use href="/icons.svg#close"/></svg>욕실 안 · 침실 안</span><span class="home-consent-on">모으지 않음</span></div>
+      </div>
+      <div class="ds-sec-head"><span>누가 보나요</span></div>
+      <p class="home-ob-text">딸 서연 · 아들 민호 두 사람만 봅니다. 답을 만들 때 기록의 글이 Qwen 모델로 보내지고, 그 밖의 사람 · 병원 · 회사에는 보내지 않습니다.</p>
+      <div class="ds-sec-head"><span>언제든 끌 수 있어요</span></div>
+      <p class="home-ob-text">어머니나 가족 누구든 「기록 연결」에서 하나씩 끌 수 있습니다. 끄면 그 뒤로는 모으지 않고, 지우면 색인에서도 빠집니다.</p>
+      <div class="home-ob-actions home-ob-actions--row"><a class="ds-button ds-button--ghost" href="#s2">뒤로</a><a class="ds-button ds-button--solid" href="#8">어머니가 동의하셨어요</a></div>
+      <p class="home-ob-foot">동의한 날짜와 누가 받았는지 남겨 둡니다 · 목업</p>
+    </section>
+  </div>
 
   <div class="ds-scrim home-scrim" id="scrim"></div>
   <aside class="ds-drawer home-drawer" id="drawer" aria-label="근거 원문">
