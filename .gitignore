@@ -1,7 +1,7 @@
 .env
 .env.*
 node_modules/
-media/
+/media/
 .autorag/
 *.log
 .DS_Store
