@@ -305,7 +305,8 @@ function openCite(n) {
   showSource(relPath(r.source ?? ""), r.locations?.[0]?.lineStart, r.locations?.[0]?.lineEnd, n);
 }
 
-const live = { source: null, timer: null, started: 0, stages: [], revisions: [], finished: false, failed: false, log: [] };
+const live = { source: null, timer: null, started: 0, stages: [], revisions: [], finished: false, failed: false, log: [], replay: null, replaySeconds: 0 };
+let recordings = [];
 
 function stageHtml(stage, i) {
   const s = live.stages[i];
@@ -331,7 +332,19 @@ function appendLog(line, cls = "plain") {
   $("log").scrollTop = $("log").scrollHeight;
 }
 const elapsedSeconds = () => Math.round((Date.now() - live.started) / 1000);
+const eventSeconds = (d) => {
+  if (d.replayMs === undefined) return elapsedSeconds();
+  live.replaySeconds = Math.round(d.replayMs / 1000);
+  return live.replaySeconds;
+};
 function tick() {
+  if (live.replay) {
+    const original = live.replay.originalSeconds;
+    $("elapsed").textContent = `기록 ${live.replaySeconds}초 / 원래 ${original}초`;
+    $("bar").setAttribute("style", `--v:${live.finished ? 1 : Math.min(live.replaySeconds / original, 1).toFixed(3)}`);
+    $("slow").textContent = "";
+    return;
+  }
   const s = elapsedSeconds();
   $("elapsed").textContent = `${s}초 · 보통 2~4분`;
   $("bar").setAttribute("style", `--v:${live.finished && !live.failed ? 1 : Math.min(s / EXPECT_SECONDS, 1).toFixed(3)}`);
@@ -356,13 +369,13 @@ function showFailure(question) {
     <button class="ds-button ds-button--solid home-ask-again" type="button" data-again="${esc(question)}">${icon("retry")}다시 묻기</button>`;
 }
 
-function ask(question) {
+function ask(question, mode = "live") {
   if (!question) return;
   live.source?.close();
   clearInterval(live.timer);
   if (location.hash !== "#3") location.hash = "3";
   closeDrawer();
-  Object.assign(live, { started: Date.now(), stages: STAGES.map(() => ({ state: "wait" })), revisions: [], finished: false, failed: false, log: [] });
+  Object.assign(live, { started: Date.now(), stages: STAGES.map(() => ({ state: "wait" })), revisions: [], finished: false, failed: false, log: [], replay: null, replaySeconds: 0 });
   $("qInput").value = "";
   $("q").textContent = question;
   $("qMsg").hidden = false; $("agentMsg").hidden = false; $("answerMsg").hidden = false;
@@ -374,16 +387,17 @@ function ask(question) {
   setStage(0, "run");
   setAgentState(); tick();
   live.timer = setInterval(tick, TICK_MS);
-  const source = new EventSource(`/api/ask?q=${encodeURIComponent(question)}`);
+  const source = new EventSource(`/api/ask?q=${encodeURIComponent(question)}${mode === "replay" ? "&mode=replay" : ""}`);
   live.source = source;
   source.addEventListener("start", (e) => {
     const d = JSON.parse(e.data);
+    live.replay = d.replay ?? null;
     $("engine").textContent = `engine: ${d.host}`;
     appendLog(`$ ${d.command}   # engine: ${d.host} · model: qwen/${d.model}`, "cmd");
   });
   source.addEventListener("agent", (e) => {
     const d = JSON.parse(e.data);
-    const s = elapsedSeconds();
+    const s = eventSeconds(d);
     if (d.type === "progress") {
       const active = live.stages.findIndex((x) => x.state === "run");
       if (active >= 0) setStage(active, "run", d.text);
@@ -422,7 +436,7 @@ function ask(question) {
       setStage(2, "done", live.revisions.length ? `${live.revisions.length}건 고침` : "고칠 것 없음", live.revisions.length ? `revision ×${live.revisions.length}` : "그대로");
       setStage(3, "done", `근거 ${response.results?.length ?? 0}건 · ${s}초`, "final answer");
       appendLog(`[${s}s] final answer`, "done");
-      $("answer").innerHTML = `<p class="home-answer-tag"><span class="ds-chip ds-chip--ok">최종 답 · ${s}초</span></p><p>${renderAnswerText(response.answer)}</p>${revisionNote()}`;
+      $("answer").innerHTML = `<p class="home-answer-tag"><span class="ds-chip ds-chip--ok">최종 답 · ${s}초</span>${live.replay ? `<span class="ds-chip">${icon("retry")}다시 보기 — ${esc(live.replay.recordedAt)} 실제 실행 기록</span>` : ""}</p><p>${renderAnswerText(response.answer)}</p>${revisionNote()}`;
       if (response.results) renderSources(response.results);
       scrollToEnd();
     }
@@ -454,7 +468,8 @@ function ask(question) {
 }
 
 function renderChips() {
-  $("sampleChips").innerHTML = '<span class="ds-label">이렇게 물어보세요</span>' + SAMPLE_QUESTIONS.map((q) => `<button class="ds-chip home-ask-chip" type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join("");
+  $("sampleChips").innerHTML = '<span class="ds-label">이렇게 물어보세요</span>' + SAMPLE_QUESTIONS.map((q) => `<button class="ds-chip home-ask-chip" type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join("")
+    + (recordings.length ? '<span class="ds-label">다시 보기 — 실제 실행 기록</span>' + recordings.map((r) => `<button class="ds-chip home-ask-chip" type="button" data-replay="${esc(r.question)}">${icon("retry")}${esc(r.question)} · 원래 ${r.seconds}초</button>`).join("") : "");
   $("mmRows").innerHTML = MULTIMODAL_TEST.map((r) => `<div class="app-mm-row"><b>「${esc(r.query)}」</b><span class="${r.warn ? "app-warn" : ""}">${r.warn ? "⚠ " : ""}${esc(r.hit)}</span><small>${esc(r.note)}</small><div class="app-mm-imgs">${r.images.map((src) => `<img loading="lazy" src="${src}" alt="" onerror="this.remove()">`).join("")}</div></div>`).join("");
 }
 
@@ -474,6 +489,8 @@ document.addEventListener("click", (e) => {
   if (askChip) { ask(askChip.dataset.ask); return; }
   const again = e.target.closest("[data-again]");
   if (again) { ask(again.dataset.again); return; }
+  const replayChip = e.target.closest("[data-replay]");
+  if (replayChip) { ask(replayChip.dataset.replay, "replay"); return; }
   const scene = e.target.closest("[data-open-scene]");
   if (scene) { openScene(scene.dataset.openScene); return; }
   const ref = e.target.closest("[data-ref]");
@@ -498,6 +515,8 @@ async function boot() {
   route();
   renderChips();
   const getJson = async (url) => (await fetch(url)).json();
+  recordings = await getJson("/api/replays").catch(() => []);
+  renderChips();
   const [overview, signals, events] = await Promise.all([getJson("/api/overview"), getJson("/api/signals"), getJson("/api/events")]);
   await Promise.all(SCENE_FILES_FOR_THUMBS.map(async (path) => {
     const response = await fetch(`/api/source?path=${encodeURIComponent(path)}`);
