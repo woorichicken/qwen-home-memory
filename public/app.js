@@ -137,7 +137,7 @@ function renderWeek() {
     const docs = dayEvents.filter((e) => e.kind === "doc");
     const visit = dayEvents.find((e) => e.kind === "visit");
     const prescription = docs.some((e) => e.text.includes("처방"));
-    const keyKakao = kakao.filter((e) => signalRefs.has(e.ref));
+    const keyKakao = $("allKakao").checked ? kakao : kakao.filter((e) => signalRefs.has(e.ref));
     const flagged = dayEvents.some((e) => signalRefs.has(e.ref));
     const line = (e, label) => `<p class="${signalRefs.has(e.ref) ? "is-sig" : ""}" data-ref="${esc(e.ref)}" role="button"><span>${label}</span>${esc(e.text.slice(0, DAY_LINE_CHARS))}${e.text.length > DAY_LINE_CHARS ? "…" : ""}</p>`;
     return `<div class="home-day${prescription || flagged ? " is-marked" : ""}">
@@ -482,6 +482,7 @@ document.addEventListener("click", (e) => {
   if (day) showSummary(day.dataset.day);
 });
 $("weekSummary").onclick = () => showSummary("week");
+$("allKakao").onchange = renderWeek;
 $("drawerClose").onclick = closeDrawer;
 $("scrim").onclick = closeDrawer;
 $("askForm").onsubmit = (e) => { e.preventDefault(); ask($("qInput").value.trim()); };
