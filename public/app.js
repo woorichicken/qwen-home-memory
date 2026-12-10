@@ -40,7 +40,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const icon = (name) => `<svg><use href="/icons.svg#${name}"/></svg>`;
 const kindChip = (k) => `<span class="ds-chip home-kind home-kind--${k}">${icon(KIND_ICON[k] ?? "doc")}${KIND_LABEL[k] ?? k}</span>`;
-const kindOfPath = (p) => p.includes("/kakao/") ? "kakao" : p.includes("/calls/") ? "call" : p.includes("/scenes/") ? "scene" : p.includes("방문일지") ? "visit" : "doc";
+const kindOfPath = (p) => p.includes("aihub") ? "video" : p.includes("/kakao/") ? "kakao" : p.includes("/calls/") ? "call" : p.includes("/scenes/") ? "scene" : p.includes("방문일지") ? "visit" : "doc";
 const relPath = (p) => p.slice(Math.max(0, p.indexOf("corpus/")));
 const dayLabel = (day) => `${day.slice(5)}(${WEEKDAY[new Date(`${day}T12:00`).getDay()]})`;
 const refParts = (ref) => { const i = ref.lastIndexOf(":"); return [ref.slice(0, i), Number(ref.slice(i + 1))]; };

@@ -60,6 +60,7 @@ CCTV 영상 ──ffmpeg 프레임(768px)──▶ qwen3-vl-plus ──▶ corpu
 | 장면 글 `corpus/scenes/aihub167-fall.md` | 실제 영상 프레임을 Qwen VL 이 쓴 결과(**미리 생성한 데이터**). 영상: 한국지능정보사회진흥원 **AI Hub 「시니어 이상행동 영상」(dataSetSn=167)** 샘플(공용 실내 낙상 연출). **원본 영상·프레임은 저장소에 넣지 않음**(`media/` 는 `.gitignore`) |
 | 집 CCTV 그림·영상 `data/stills/` · `data/clips/` | 시나리오 장면 C1~C8 을 **AI 로 만든 연출 그림**(시각 띠·「AI 생성 연출」 표시)과 연출 영상 C1~C3. 실제 촬영이 아니다 |
 | 집 CCTV 장면 글 `corpus/scenes/home-cctv.md` · `home-cctv-video.md` | Qwen `qwen3-vl-plus` 가 그림 한 장 · 영상 2초마다 프레임을 **보고 쓴 글**(미리 생성). 날짜·시각·장소는 카메라 기록(장면표)에서 붙였다 |
+| 캐릭터 `public/assets/capybara/` | 캐릭터: Qwen 공개 모델 카드(Hugging Face)의 카피바라 그림 |
 | `eval/questions.md` | 평가 20문항(색인 대상 아님) |
 
 영상 판정(167 낙상): 프레임 53장(10초 간격 + 250~275초 1초 간격) → `lite retrieve "어르신이 넘어진 장면"` 1위가 장면 글 04:25~04:33 구간이고, Qwen VL 이 04:30(270초)을 ⚠ 넘어짐으로 적었습니다. 눈으로 본 실제 넘어짐도 269~270초입니다(라벨 7801~7860프레임 ≈ 260~262초와는 약 9초 차이).

@@ -5,5 +5,4 @@ media/
 .autorag/
 *.log
 .DS_Store
-public/assets/capybara/
 !.env.example
