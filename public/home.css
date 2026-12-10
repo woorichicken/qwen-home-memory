@@ -379,3 +379,5 @@
 .home-vs-card img { width: 100%; aspect-ratio: var(--ratio-frame); object-fit: cover; border-radius: var(--radius-thumb); }
 .home-vs-card b { display: block; font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-vs-card small { display: block; color: var(--color-ink-3); }
+.home-vs-saved { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin-top: var(--space-1-5); }
+.home-vs-saved .ds-chip { cursor: pointer; border: 0; font: inherit; }

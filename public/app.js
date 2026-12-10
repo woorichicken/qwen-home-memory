@@ -12,6 +12,7 @@ const MULTIMODAL_TEST = [
   { query: "화장실 문 앞 주저앉음", hit: "bathroom-ir.jpg · 1위", note: "C7 그림은 이 시험 색인에 없었음", images: ["/mm/bathroom-ir.jpg"], warn: true },
   { query: "부엌에서 낮에 요리", hit: "C1.png · kitchen-day.jpg", note: "그림만 보고 찾음(글 설명 없음)", images: ["/stills/C1.png", "/mm/kitchen-day.jpg"], warn: false },
 ];
+const VISUAL_SEARCH_RECORDED = [{"query": "어르신이 넘어진 장면", "seconds": 8.2, "results": [{"rank": 1, "file": "aihub167-fall-200-300.mp4", "kind": "video", "startSec": 50, "endSec": 80, "range": "0:50–1:20", "score": 1, "preview": "/frames/aihub167-fall/0250.jpg"}, {"rank": 2, "file": "C1.mp4", "kind": "video", "startSec": 0, "endSec": 10, "range": "0:00–0:10", "score": 0.843, "preview": "/frames/home-C1/0000.jpg"}, {"rank": 3, "file": "C2.mp4", "kind": "video", "startSec": 0, "endSec": 10, "range": "0:00–0:10", "score": 0.692, "preview": "/frames/home-C2/0000.jpg"}, {"rank": 4, "file": "C1.png", "kind": "image", "startSec": null, "endSec": null, "range": null, "score": 0.545, "preview": "/stills/C1.png"}, {"rank": 5, "file": "bathroom-ir.jpg", "kind": "image", "startSec": null, "endSec": null, "range": null, "score": 0, "preview": "/mm/bathroom-ir.jpg"}], "at": "2026-12-10T16:07"}, {"query": "화장실 문 앞 주저앉음", "seconds": 6.8, "results": [{"rank": 1, "file": "bathroom-ir.jpg", "kind": "image", "startSec": null, "endSec": null, "range": null, "score": 1, "preview": "/mm/bathroom-ir.jpg"}, {"rank": 2, "file": "aihub167-fall-200-300.mp4", "kind": "video", "startSec": 50, "endSec": 80, "range": "0:50–1:20", "score": 0.843, "preview": "/frames/aihub167-fall/0250.jpg"}, {"rank": 3, "file": "C2.mp4", "kind": "video", "startSec": 0, "endSec": 10, "range": "0:00–0:10", "score": 0.692, "preview": "/frames/home-C2/0000.jpg"}, {"rank": 4, "file": "C4.png", "kind": "image", "startSec": null, "endSec": null, "range": null, "score": 0.402, "preview": "/stills/C4.png"}, {"rank": 5, "file": "C3.png", "kind": "image", "startSec": null, "endSec": null, "range": null, "score": 0, "preview": "/stills/C3.png"}], "at": "2026-12-10T16:07"}, {"query": "부엌에서 낮에 요리", "seconds": 6.4, "results": [{"rank": 1, "file": "C1.png", "kind": "image", "startSec": null, "endSec": null, "range": null, "score": 1, "preview": "/stills/C1.png"}, {"rank": 2, "file": "kitchen-day.jpg", "kind": "image", "startSec": null, "endSec": null, "range": null, "score": 0.843, "preview": "/mm/kitchen-day.jpg"}, {"rank": 3, "file": "aihub167-fall-200-300.mp4", "kind": "video", "startSec": 50, "endSec": 80, "range": "0:50–1:20", "score": 0.692, "preview": "/frames/aihub167-fall/0250.jpg"}, {"rank": 4, "file": "C1.mp4", "kind": "video", "startSec": 0, "endSec": 10, "range": "0:00–0:10", "score": 0.545, "preview": "/frames/home-C1/0000.jpg"}, {"rank": 5, "file": "bathroom-ir.jpg", "kind": "image", "startSec": null, "endSec": null, "range": null, "score": 0, "preview": "/mm/bathroom-ir.jpg"}], "at": "2026-12-10T16:07"}];
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 const SHOWN_CLIPS = ["C3", "C7"];
 const EXPECT_SECONDS = 60;
@@ -626,7 +627,8 @@ document.addEventListener("change", (e) => {
 
 function visualSearchView(r) {
   const card = (x) => `<figure class="home-vs-card">${x.preview ? `<img loading="lazy" src="${x.preview}" alt="" onerror="this.remove()">` : ""}<figcaption><b>${x.rank}위 · ${esc(x.file)}</b><small>${x.range ? `구간 ${esc(x.range)}` : "그림"} · 점수 ${Math.round(x.score * 100)}</small></figcaption></figure>`;
-  return `<p class="home-note">「${esc(r.query)}」 · ${esc(r.engine)} · ${r.seconds}초</p><div class="home-vs-grid">${r.results.map(card).join("")}</div>`;
+  const source = r.at ? `저장된 실행 결과 · 스파크 GPU ${r.at.slice(5, 10)} ${r.at.slice(11, 16)} · ${r.seconds}초 — 지금 새로 찾은 것 아님` : `${esc(r.engine)} · ${r.seconds}초`;
+  return `<p class="home-note">「${esc(r.query)}」 · ${source}</p><div class="home-vs-grid">${r.results.map(card).join("")}</div>`;
 }
 
 async function visualSearch(q) {
@@ -635,11 +637,19 @@ async function visualSearch(q) {
   out.innerHTML = '<p class="home-note"><i class="ds-spin"></i> 영상·그림 색인에서 찾는 중 — 한 번에 6초쯤</p>';
   const response = await fetch(`/api/visual-search?q=${encodeURIComponent(q)}`).catch(() => null);
   const body = await response?.json().catch(() => null) ?? {};
-  if (response?.status === 403) out.innerHTML = '<p class="home-note">이 서버에서는 영상 직접 찾기가 꺼져 있습니다 — 아래는 저장해 둔 시험 결과입니다.</p>';
+  const recorded = VISUAL_SEARCH_RECORDED.find((r) => r.query === q);
+  if (response?.status === 403 && recorded) out.innerHTML = visualSearchView(recorded);
+  else if (response?.status === 403) out.innerHTML = `<p class="home-note">이 서버에서는 영상을 새로 찾지 않습니다 — 저장된 실행 결과가 있는 질문:</p><div class="home-vs-saved">${VISUAL_SEARCH_RECORDED.map((r) => `<button class="ds-chip" type="button" data-vs="${esc(r.query)}">${esc(r.query)}</button>`).join("")}</div>`;
   else if (!response?.ok) out.innerHTML = `<p class="home-ingest-err">${icon("alert")}${esc(body.error ?? "찾지 못했습니다")}</p>`;
   else out.innerHTML = visualSearchView(body);
 }
 
+document.addEventListener("click", (e) => {
+  const chip = e.target.closest("[data-vs]");
+  if (!chip) return;
+  document.querySelector("#vsForm [name=q]").value = chip.dataset.vs;
+  visualSearch(chip.dataset.vs);
+});
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "vsForm") return;
   e.preventDefault();
