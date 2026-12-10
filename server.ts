@@ -427,7 +427,10 @@ Bun.serve({
     if (url.pathname === "/api/events") return Response.json(await events());
     if (url.pathname === "/api/overview") return Response.json(await overview());
     const callAudio = /^\/calls\/(call-\d{8}-\d{4}\.m4a)$/.exec(url.pathname);
-    if (callAudio) return new Response(Bun.file(`data/calls/${callAudio[1]}`), { headers: { "Content-Type": "audio/mp4" } });
+    if (callAudio) {
+      const file = Bun.file(`data/calls/${callAudio[1]}`);
+      return (await file.exists()) ? new Response(file, { headers: { "Content-Type": "audio/mp4" } }) : new Response("not found", { status: 404 });
+    }
     if (url.pathname === "/api/replays") return Response.json(await replays());
     if (url.pathname === "/api/signals") return Response.json(await signalsWithMedia());
     const problem = /^\/api\/signals\/([a-z0-9-]+)\/problem$/.exec(url.pathname);

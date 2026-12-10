@@ -217,7 +217,7 @@ async function nextStillId(): Promise<string> {
   return `C${Math.max(0, ...used, ...inText) + 1}`;
 }
 
-async function processFrame(bytes: Uint8Array, mime: string, at: string, place: string): Promise<{ file: string; snippet: string }> {
+async function processFrame(bytes: Uint8Array, mime: string, at: string, place: string): Promise<{ file: string; snippet: string; marker: string }> {
   const when = AT_FIELD.exec(at);
   if (!when) throw new Error("장면 시각(at)이 필요합니다 — 예: 2026-12-08T02:15");
   if (!PLACE_FIELD.test(place)) throw new Error("카메라 자리(place)가 필요합니다 — 예: 욕실 앞");
@@ -234,7 +234,7 @@ async function processFrame(bytes: Uint8Array, mime: string, at: string, place: 
   const line = `- ${day}(${weekdayOf(day)}) ${hh}:${mm} · ${place.trim()} CCTV · 장면 ${id} — ${description}`;
   const current = (await Bun.file(SCENES_FILE).text()).trimEnd();
   await Bun.write(SCENES_FILE, `${current}\n${line}\n`);
-  return { file: SCENES_FILE, snippet: description.slice(0, 40) };
+  return { file: SCENES_FILE, snippet: description.slice(0, 40), marker: `장면 ${id}` };
 }
 
 async function waitForIdleSearch(setDetail: (d: string) => void) {
@@ -263,12 +263,16 @@ async function refreshIndex(deps: IngestDeps, setDetail: (d: string) => void): P
   return { engine, seconds };
 }
 
-async function findInIndex(deps: IngestDeps, file: string, snippet: string, engine: string): Promise<boolean> {
+type RetrieveResult = { source: string; content?: string };
+
+async function findInIndex(deps: IngestDeps, file: string, snippet: string, engine: string, marker?: string): Promise<boolean> {
   const args = ["lite", "retrieve", snippet, "--top-k", "5", "--json"];
   const result = engine === "local"
     ? await run([deps.autoragBin, "--config", deps.autoragConfig, ...args])
     : await run(["ssh", "-o", "BatchMode=yes", deps.remote, `${deps.remoteRoot}/ar.sh`], new TextEncoder().encode(args.map((a) => `${a}\0`).join("")));
-  return result.stdout.includes(file.replace(/^corpus\//, "/corpus/"));
+  const path = file.replace(/^corpus\//, "/corpus/");
+  const results = (JSON.parse(result.stdout || "{}").results ?? []) as RetrieveResult[];
+  return results.some((r) => r.source.includes(path) && (!marker || (r.content ?? "").includes(marker)));
 }
 
 export function startIngest(kind: IngestKind, file: File, fields: { at: string; place: string; title: string }, deps: IngestDeps): IngestJob {
@@ -283,7 +287,7 @@ export function startIngest(kind: IngestKind, file: File, fields: { at: string; 
         return data;
       });
       const before = await deps.countEvents(KIND_EVENT[kind]);
-      const produced = await step(job, "process", async (detail) => {
+      const produced: { file: string; snippet: string; marker?: string } = await step(job, "process", async (detail) => {
         if (kind === "kakao") return processKakao(bytes);
         if (kind === "call") return processCall(bytes, fields.at);
         if (kind === "doc") return processDoc(bytes, file.type, fields.at, fields.title, detail);
@@ -300,7 +304,7 @@ export function startIngest(kind: IngestKind, file: File, fields: { at: string; 
       const indexed = await step(job, "index", (detail) => refreshIndex(deps, detail));
       job.output.indexSeconds = indexed.seconds;
       job.output.foundInIndex = await step(job, "verify", async (detail) => {
-        const found = await findInIndex(deps, produced.file, produced.snippet, indexed.engine);
+        const found = await findInIndex(deps, produced.file, produced.snippet, indexed.engine, produced.marker);
         detail(found ? `「${produced.snippet.slice(0, 20)}」 → ${produced.file} 찾음` : "색인에서 아직 못 찾음");
         if (!found) throw new Error("색인에서 새 파일을 찾지 못했습니다");
         return found;
