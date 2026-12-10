@@ -59,6 +59,25 @@
   .frame img { width: 100%; display: block; }
   .frames.focus { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } .frame div { padding: 6px 8px; } .frame.warn { outline: 3px solid var(--red); }
   .note { color: var(--muted); font-size: 13px; margin: 8px 0 14px; }
+  .band { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #1d1d1f; color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 15px; margin-bottom: 16px; }
+  .band b { font-size: 18px; } .band .sep { opacity: .35; } .band .to { margin-left: auto; font-size: 13px; opacity: .8; }
+  .today-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .card .big { font-size: 34px; font-weight: 700; } .card .big.red { color: var(--red); }
+  .card img { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; }
+  .card ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+  .med { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px dashed var(--line); font-size: 15px; }
+  .med .ok { color: #2a8a4a; font-weight: 600; } .med .no { color: var(--orange); font-weight: 600; }
+  .drawer { position: fixed; top: 0; right: 0; width: min(520px, 92vw); height: 100vh; background: #fff; box-shadow: -12px 0 30px rgba(0,0,0,.12); transform: translateX(105%); transition: transform .2s; z-index: 10; display: flex; flex-direction: column; }
+  .drawer.open { transform: none; }
+  .drawer header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; }
+  .drawer header b { font-size: 14px; word-break: break-all; } .drawer header button { margin-left: auto; border: 0; background: #eee; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  .drawer .body { overflow: auto; padding: 14px 16px; }
+  .drawer img { width: 100%; border-radius: 10px; margin-bottom: 10px; }
+  .drawer pre { white-space: pre-wrap; font-size: 13px; margin: 0; }
+  .drawer pre mark { background: #fff1a8; }
+  .day .thumb { width: 100%; border-radius: 8px; display: block; margin: 4px 0; }
   .legend { display: flex; gap: 10px; font-size: 12px; margin-bottom: 10px; color: var(--muted); }
 </style>
 </head>
@@ -69,13 +88,24 @@
   <div class="badges"><span class="badge">AutoRAG Agent 2.17.2</span><span class="badge">Qwen · qwen3.8-flash · qwen3-vl-plus · qwen3.8-omni-flash · text-embedding-v4</span><span class="badge">가상 데모 데이터</span></div>
 </header>
 <nav>
-  <button data-tab="ask" class="on">질문</button>
+  <button data-tab="today" class="on">오늘 한눈에</button>
+  <button data-tab="ask">질문</button>
   <button data-tab="signals">평소와 다른 신호</button>
   <button data-tab="timeline">한 주 타임라인</button>
   <button data-tab="video">영상 장면 기록</button>
 </nav>
 <main>
-  <section id="ask" class="on">
+  <section id="today" class="on">
+    <div class="band" id="band">기록을 모으는 중…</div>
+    <div class="today-grid">
+      <div class="card"><h3>이번 주 평소와 다른 신호</h3><div class="big red" id="sigCount">-</div><ul id="sigList"></ul><p class="note" style="margin:8px 0 0"><a href="#" data-goto="signals">신호와 집 개선안 보기 →</a></p></div>
+      <div class="card"><h3>오늘 약 (<span id="todayLabel"></span>)</h3><div class="med"><span>아침 약</span><span id="medMorning">-</span></div><div class="med"><span>저녁 약</span><span id="medEvening">-</span></div><p class="note" style="margin:8px 0 0">가족방에서 약 시간을 묻고 엄마가 「먹었다」고 답한 줄</p></div>
+      <div class="card"><h3>마지막 장면</h3><div id="lastScene"></div></div>
+      <div class="card"><h3>마지막 통화</h3><div id="lastCall"></div></div>
+    </div>
+  </section>
+
+  <section id="ask">
     <div class="ask-row">
       <input id="q" placeholder="예) 엄마 지난주에 약 제때 드셨어?" autocomplete="off">
       <button id="go">묻기</button>
@@ -84,14 +114,13 @@
     <div class="agent-log" id="log">AutoRAG 에이전트 호출 기록이 여기에 보입니다.</div>
     <div class="answer-grid">
       <div><div class="answer" id="answer"></div></div>
-      <div><div class="sources" id="sources"></div><pre class="viewer" id="viewer" hidden></pre></div>
+      <div><div class="sources" id="sources"></div></div>
     </div>
   </section>
 
   <section id="signals">
     <p class="note">규칙으로 고른 신호입니다(모델이 아니라 기록 자체를 셉니다). 근거 줄을 누르면 원문이 열립니다.<br><span class="kind scene">연출 장면</span>은 집 안 CCTV 영상이 아직 없어 시나리오의 장면 설명을 글로 미리 적어 둔 것입니다. 실제 영상에서 Qwen VL 이 잡은 장면은 「영상 장면 기록」 탭에 있습니다.</p>
     <div class="signals" id="signalCards"></div>
-    <pre class="viewer" id="signalViewer" hidden></pre>
   </section>
 
   <section id="timeline">
@@ -103,7 +132,6 @@
     <div class="legend"><span><span class="kind scene">연출 장면</span>집 CCTV 장면 설명(영상 대기 · 미리 작성)</span><span><span class="kind kakao">카톡</span>가족방</span><span><span class="kind call">통화</span>Qwen 받아쓰기</span><span><span class="kind visit">일지</span>요양보호사</span><span><span class="kind doc">문서</span>진료·약</span></div>
     <div class="summary" id="summary" hidden></div>
     <div class="week" id="week"></div>
-    <pre class="viewer" id="timelineViewer" hidden></pre>
   </section>
 
   <section id="video">
@@ -118,6 +146,7 @@
     <div class="frames" id="frames"></div>
   </section>
 </main>
+<aside class="drawer" id="drawer"><header><b id="drawerTitle"></b><button id="drawerClose">닫기</button></header><div class="body"><div id="drawerMedia"></div><pre id="drawerText"></pre></div></aside>
 
 <script>
 const SAMPLE_QUESTIONS = [
@@ -137,23 +166,59 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 const kindOfPath = (p) => p.includes("/kakao/") ? "kakao" : p.includes("/calls/") ? "call" : p.includes("/scenes/") ? "scene" : p.includes("방문일지") ? "visit" : "doc";
 const relPath = (p) => p.slice(p.indexOf("corpus/"));
 
-document.querySelectorAll("nav button").forEach((b) => b.onclick = () => {
-  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x === b));
-  document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === b.dataset.tab));
+function openTab(tab) {
+  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x.dataset.tab === tab));
+  document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === tab));
+}
+document.querySelectorAll("nav button").forEach((b) => b.onclick = () => openTab(b.dataset.tab));
+document.addEventListener("click", (e) => {
+  const link = e.target.closest("[data-goto]");
+  if (link) { e.preventDefault(); openTab(link.dataset.goto); }
 });
 
-async function showSource(viewerId, path, lineStart, lineEnd) {
+async function loadOverview() {
+  const d = await (await fetch("/api/overview")).json();
+  const s = d.sources;
+  $("band").innerHTML = `<span>카톡 <b>${s.kakaoLines}</b>줄</span><span class="sep">·</span><span>통화 <b>${s.calls}</b>건</span><span class="sep">·</span><span>진료·약·일지 문서 <b>${s.docs}</b>개</span><span class="sep">·</span><span>집 CCTV 장면 <b>${s.scenes}</b>개</span><span class="sep">·</span><span>시험 영상 프레임 <b>${s.videoFrames}</b>장</span><span class="to">→ AutoRAG 한 색인</span>`;
+  $("sigCount").textContent = `${d.signals.total}건`;
+  $("sigList").innerHTML = d.signals.titles.map((t) => `<li style="color:${t.severity === "red" ? "var(--red)" : "inherit"}">${escapeHtml(t.title)}</li>`).join("");
+  const weekday = WEEKDAY[new Date(d.today + "T12:00").getDay()];
+  $("todayLabel").textContent = `${d.today.slice(5)}(${weekday})`;
+  const med = (e) => e ? `<span class="ok" title="${escapeHtml(e.ref)}">✔ ${e.at.slice(11)} 「${escapeHtml(e.text)}」</span>` : '<span class="no">카톡 기록 없음</span>';
+  $("medMorning").innerHTML = med(d.meds.morning);
+  $("medEvening").innerHTML = med(d.meds.evening);
+  const sc = d.lastScene;
+  $("lastScene").innerHTML = sc ? `${sc.stillId ? `<img src="/stills/${sc.stillId}.png" onerror="this.remove()">` : ""}<b>${sc.at.slice(5).replace("T", " ")} · ${escapeHtml(sc.who)}</b><br><span style="font-size:13px">${escapeHtml(sc.text)}</span>` : "";
+  const call = d.lastCall;
+  $("lastCall").innerHTML = call ? `<b>${call.at.slice(5).replace("T", " ")}</b> · Qwen 받아쓰기<audio controls src="${call.audio}" style="width:100%;margin:8px 0"></audio><span style="font-size:13px">${escapeHtml(call.text.slice(0, 160))}…</span>` : "";
+}
+
+const SCENE_ID_IN_LINE = /장면 (C\d+) —/;
+const VIDEO_OFFSET_IN_LINE = /^- \[(\d{2}):(\d{2})\]/;
+
+async function showSource(path, lineStart, lineEnd) {
   const text = await (await fetch(`/api/source?path=${encodeURIComponent(path)}`)).text();
-  const viewer = $(viewerId);
-  viewer.hidden = false;
-  viewer.innerHTML = `<b>${escapeHtml(path)}</b>\n` + text.split("\n").map((line, i) => {
+  const lines = text.split("\n");
+  const focusLine = lineStart ? lines[lineStart - 1] ?? "" : "";
+  const sceneId = SCENE_ID_IN_LINE.exec(focusLine)?.[1];
+  const videoOffset = VIDEO_OFFSET_IN_LINE.exec(focusLine);
+  let media = "";
+  if (sceneId && path.endsWith("home-cctv.md")) media = `<img src="/stills/${sceneId}.png" onerror="this.remove()">`;
+  if (videoOffset) media = `<img src="/frames/aihub167-fall/${String(Number(videoOffset[1]) * 60 + Number(videoOffset[2])).padStart(4, "0")}.jpg">`;
+  const audio = /^corpus\/calls\/(call-\d{8}-\d{4})\.md$/.exec(path);
+  if (audio) media = `<audio controls src="/calls/${audio[1]}.m4a" style="width:100%;margin-bottom:10px"></audio>`;
+  $("drawerTitle").textContent = path + (lineStart ? ` · ${lineStart}${lineEnd && lineEnd !== lineStart ? `~${lineEnd}` : ""}행` : "");
+  $("drawerMedia").innerHTML = media;
+  $("drawerText").innerHTML = lines.map((line, i) => {
     const n = i + 1;
     const html = `${String(n).padStart(3, " ")}  ${escapeHtml(line)}`;
-    return lineStart && n >= lineStart && n <= (lineEnd ?? lineStart) ? `<mark id="${viewerId}-hl-${n}">${html}</mark>` : html;
+    return lineStart && n >= lineStart && n <= (lineEnd ?? lineStart) ? `<mark>${html}</mark>` : html;
   }).join("\n");
-  const mark = viewer.querySelector("mark");
-  if (mark) viewer.scrollTop = mark.offsetTop - viewer.offsetTop - 40;
+  $("drawer").classList.add("open");
+  const mark = $("drawerText").querySelector("mark");
+  if (mark) mark.scrollIntoView({ block: "center" });
 }
+$("drawerClose").onclick = () => $("drawer").classList.remove("open");
 
 function renderAnswer(text) {
   return escapeHtml(text)
@@ -172,7 +237,7 @@ function renderSources(results) {
   }).join("");
   document.querySelectorAll(".source").forEach((el) => el.onclick = () => {
     document.querySelectorAll(".source").forEach((x) => x.classList.toggle("hl", x === el));
-    showSource("viewer", el.dataset.path, Number(el.dataset.line) || undefined, Number(el.dataset.end) || undefined);
+    showSource(el.dataset.path, Number(el.dataset.line) || undefined, Number(el.dataset.end) || undefined);
   });
 }
 
@@ -182,7 +247,7 @@ function ask(question) {
   currentAsk?.close();
   $("q").value = question;
   $("answer").innerHTML = '<span class="tag">AutoRAG 에이전트가 카톡·통화·장면·문서를 찾고 있습니다…</span>';
-  $("sources").innerHTML = ""; $("viewer").hidden = true;
+  $("sources").innerHTML = ""; $("drawer").classList.remove("open");
   const log = $("log"); log.innerHTML = "";
   const started = Date.now();
   let progressLine;
@@ -233,7 +298,7 @@ async function loadSignals() {
     <div class="row">평소: ${escapeHtml(s.usual)}</div><div class="row">이번 주: <b>${escapeHtml(s.thisWeek)}</b></div>
     <ul>${s.evidence.map((e) => `<li class="ev" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${escapeHtml(e.label ?? e.at.slice(5).replace("T", " "))}</span>${escapeHtml(e.text.slice(0, 70))}</li>`).join("")}</ul>
     <div class="fix">집 개선안 · ${s.homeFixes.map(escapeHtml).join(" · ")}</div></div>`).join("");
-  document.querySelectorAll("#signalCards .ev").forEach((el) => el.onclick = () => { const [p, n] = refParts(el.dataset.ref); showSource("signalViewer", p, n); });
+  document.querySelectorAll("#signalCards .ev").forEach((el) => el.onclick = () => { const [p, n] = refParts(el.dataset.ref); showSource(p, n); });
   return signals;
 }
 
@@ -256,9 +321,9 @@ function renderWeek() {
     const items = all.filter((e) => showAllKakao || e.kind !== "kakao" || signalRefs.has(e.ref));
     const hidden = all.length - items.length;
     return `<div class="day ${flaggedDays.has(day) ? "flag" : ""}"><h4><a href="#" data-day="${day}">${day.slice(5)}(${weekday})</a><span class="note" style="margin:0">${hidden ? `카톡 ${hidden}줄 접힘` : all.length}</span></h4>
-      ${items.map((e) => `<div class="ev ${signalRefs.has(e.ref) ? "sig" : ""}" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${e.at.slice(11)}</span>${e.kind === "kakao" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : e.kind === "scene" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : ""}${escapeHtml(e.text.slice(0, 80))}</div>`).join("")}</div>`;
+      ${items.map((e) => `<div class="ev ${signalRefs.has(e.ref) ? "sig" : ""}" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${e.at.slice(11)}</span>${e.kind === "kakao" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : e.kind === "scene" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : ""}${escapeHtml(e.text.slice(0, 80))}${e.kind === "scene" && e.ref.includes("home-cctv.md") ? `<img class="thumb" loading="lazy" src="/stills/${(/\b(C\d+)\b/.exec(e.who ?? "") ?? [])[1]}.png" onerror="this.remove()">` : ""}</div>`).join("")}</div>`;
   }).join("");
-  document.querySelectorAll("#week .ev").forEach((el) => el.onclick = () => { const [p, n] = refParts(el.dataset.ref); showSource("timelineViewer", p, n); });
+  document.querySelectorAll("#week .ev").forEach((el) => el.onclick = () => { const [p, n] = refParts(el.dataset.ref); showSource(p, n); });
   document.querySelectorAll("#week a[data-day]").forEach((a) => a.onclick = (e) => { e.preventDefault(); summarize(a.dataset.day); });
 }
 $("allKakao").onchange = renderWeek;
@@ -302,6 +367,7 @@ async function loadHomeStills() {
     `<div class="frame ${desc.includes("⚠") ? "warn" : ""}"><img loading="lazy" src="/stills/${id}.png" onerror="this.onerror=null;this.src='/stills/${id}.jpg'"><div><b>${id} · ${day.slice(5)}(${weekday}) ${time} · ${escapeHtml(place.trim())}</b><br>${escapeHtml(desc)}</div></div>`).join("");
 }
 
+loadOverview();
 loadHomeStills();
 loadSignals().then(loadTimeline);
 loadFrames();

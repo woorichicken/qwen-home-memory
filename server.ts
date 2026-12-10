@@ -73,6 +73,51 @@ function askStream(question: string, request: Request): Response {
   return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
 }
 
+const DEMO_TODAY = "2026-12-07";
+const MED_SLOT = /(아침|저녁)\s?약/;
+const TOOK = /먹었/;
+
+function todayMeds(kakaoToday: HomeEvent[]) {
+  const taken: Record<"아침" | "저녁", HomeEvent | null> = { 아침: null, 저녁: null };
+  let askedSlot: "아침" | "저녁" | null = null;
+  for (const e of kakaoToday) {
+    const slot = MED_SLOT.exec(e.text)?.[1] as "아침" | "저녁" | undefined;
+    if (e.who !== "엄마") { if (slot) askedSlot = slot; continue; }
+    const answeredSlot = slot ?? askedSlot;
+    if (answeredSlot && TOOK.test(e.text) && !taken[answeredSlot]) taken[answeredSlot] = e;
+  }
+  return { morning: taken.아침, evening: taken.저녁 };
+}
+const STILL_ID = /\b(C\d+)\b/;
+
+async function countLines(path: string, pattern: RegExp): Promise<number> {
+  return (await Bun.file(path).text()).split("\n").filter((l) => pattern.test(l)).length;
+}
+
+async function overview() {
+  const all = await events();
+  const signals = detectSignals(all);
+  const today = all.filter((e) => e.day === DEMO_TODAY);
+  const scenes = all.filter((e) => e.kind === "scene");
+  const lastScene = scenes.at(-1);
+  const lastCall = all.filter((e) => e.kind === "call").at(-1);
+  const docFiles = [...new Bun.Glob("*.md").scanSync("corpus/docs")];
+  return {
+    today: DEMO_TODAY,
+    sources: {
+      kakaoLines: await countLines("corpus/kakao/가족방.txt", /^\[[^\]]+\] \[(오전|오후)/),
+      calls: all.filter((e) => e.kind === "call").length,
+      docs: docFiles.length,
+      scenes: scenes.length,
+      videoFrames: all.filter((e) => e.kind === "video").length,
+    },
+    signals: { total: signals.length, red: signals.filter((s) => s.severity === "red").length, titles: signals.map((s) => ({ title: s.title, severity: s.severity })) },
+    meds: todayMeds(today.filter((e) => e.kind === "kakao")),
+    lastScene: lastScene ? { ...lastScene, stillId: STILL_ID.exec(lastScene.who ?? "")?.[1] ?? STILL_ID.exec(lastScene.text)?.[1] } : null,
+    lastCall: lastCall ? { ...lastCall, audio: lastCall.ref.replace(/^corpus\/calls\/(.+)\.md:\d+$/, "/calls/$1.m4a") } : null,
+  };
+}
+
 const summaryCache = new Map<string, string>();
 async function summarize(range: string): Promise<string> {
   const cached = summaryCache.get(range);
@@ -98,6 +143,9 @@ Bun.serve({
     const url = new URL(request.url);
     if (url.pathname === "/") return new Response(Bun.file("public/index.html"));
     if (url.pathname === "/api/events") return Response.json(await events());
+    if (url.pathname === "/api/overview") return Response.json(await overview());
+    const callAudio = /^\/calls\/(call-\d{8}-\d{4}\.m4a)$/.exec(url.pathname);
+    if (callAudio) return new Response(Bun.file(`data/calls/${callAudio[1]}`), { headers: { "Content-Type": "audio/mp4" } });
     if (url.pathname === "/api/signals") return Response.json(detectSignals(await events()));
     if (url.pathname === "/api/ask") {
       const question = url.searchParams.get("q")?.trim();
