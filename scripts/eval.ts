@@ -10,8 +10,8 @@ const AUTORAG_REMOTE = process.env.AUTORAG_REMOTE ?? "";
 const AUTORAG_REMOTE_ROOT = process.env.AUTORAG_REMOTE_ROOT ?? "/home/lightsoft/jobs/qwen-home-memory";
 const RETRIEVE_TOP_K = 5;
 const CONCURRENCY = Number(process.env.EVAL_CONCURRENCY ?? 2);
-const STORY_CONTEXT = "(기준: 오늘은 2026-12-08, 살펴볼 기간은 2026-12-01~12-07 한 주. 「엄마」는 혼자 사시는 어머니.)";
-const SCENES_FILE = "scenes/home-cctv-staged.md";
+const STORY_CONTEXT = "(기준: 오늘은 2026-12-08. 가족 기록은 2026-12-01~12-07 한 주이고 「엄마」는 혼자 사시는 어머니. 장면 기록 aihub167-fall 은 엄마 집이 아닌 공용 실내에서 찍은 시험 영상이다.)";
+const SCENE_FILES = ["scenes/home-cctv.md", "scenes/home-cctv-staged.md"];
 
 const ROW = /^\| (Q\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$/;
 const FILE_REF = /`([a-z]+\/[^`:]+\.(?:md|txt|m4a))(?::(\d+))?`/g;
@@ -23,17 +23,20 @@ type Chunk = { file: string; lineStart: number; lineEnd: number };
 type Question = { id: string; question: string; gold: string; evidence: string; goldFiles: string[]; goldRefs: GoldRef[] };
 type Result = Question & { retrievedFiles: string[]; retrievalHit: boolean; lineHit: boolean; answer: string; seconds: number; verdict: string; reason: string };
 
-async function sceneLines(): Promise<Map<string, number>> {
-  const lines = (await Bun.file(`corpus/${SCENES_FILE}`).text()).split("\n");
-  const map = new Map<string, number>();
-  lines.forEach((line, index) => {
-    const id = /장면 (C\d+) —/.exec(line)?.[1];
-    if (id) map.set(id, index + 1);
-  });
+async function sceneLines(): Promise<Map<string, GoldRef>> {
+  const map = new Map<string, GoldRef>();
+  for (const file of SCENE_FILES) {
+    const source = Bun.file(`corpus/${file}`);
+    if (!(await source.exists())) continue;
+    (await source.text()).split("\n").forEach((line, index) => {
+      const id = /장면 (C\d+) —/.exec(line)?.[1];
+      if (id && !map.has(id)) map.set(id, { file, line: index + 1 });
+    });
+  }
   return map;
 }
 
-function parseQuestions(text: string, scenes: Map<string, number>): Question[] {
+function parseQuestions(text: string, scenes: Map<string, GoldRef>): Question[] {
   return text.split("\n").map((line) => ROW.exec(line)).filter((m) => m !== null).map(([, id, question, gold, evidence]) => {
     const refs: GoldRef[] = [...evidence.matchAll(FILE_REF)]
       .filter((m) => !m[1].startsWith("story.md"))
@@ -42,7 +45,10 @@ function parseQuestions(text: string, scenes: Map<string, number>): Question[] {
         const isCall = file.startsWith("calls/");
         return { file, line: isCall || !m[2] ? undefined : Number(m[2]) };
       });
-    for (const scene of evidence.matchAll(SCENE_ID)) refs.push({ file: SCENES_FILE, line: scenes.get(scene[1]) });
+    for (const scene of evidence.matchAll(SCENE_ID)) {
+      const ref = scenes.get(scene[1]);
+      if (ref) refs.push(ref);
+    }
     return { id, question: question.trim(), gold: gold.trim(), evidence: evidence.trim(), goldFiles: [...new Set(refs.map((r) => r.file))], goldRefs: refs };
   });
 }
