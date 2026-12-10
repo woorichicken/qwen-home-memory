@@ -26,6 +26,7 @@ const EVENING_MED = /저녁\s?약/;
 const OUTING_YES = /다녀오|다녀왔|갔다왔|산책[^.·]*\d+분|외출 다시|현관문을 열고 나간/;
 const OUTING_NO = /거부|안 하|안 가|안 나간|안나간|못 ?간/;
 const PRESCRIPTION = /처방/;
+const VL_FALL_MARK = "⚠";
 
 const hourOf = (event: HomeEvent) => Number(event.at.slice(11, 13));
 const isNight = (event: HomeEvent) => hourOf(event) >= NIGHT_START_HOUR || hourOf(event) < NIGHT_END_HOUR;
@@ -68,7 +69,7 @@ export function detectSignals(events: HomeEvent[]): Signal[] {
     signals.push({
       id: "fall",
       severity: "red",
-      title: dizzyBeforeFall.length > 0 ? "낙상 장면 + 직전 어지럼 호소" : "낙상 장면",
+      title: dizzyBeforeFall.length > 0 ? "낙상(연출 장면·카톡·일지) + 직전 어지럼 호소" : "낙상(연출 장면)",
       usual: "주저앉거나 넘어진 기록 없음",
       thisWeek: fallScenes.map((e) => `${e.at.replace("T", " ")} ${e.who}`).join(" · "),
       evidence: uniqueByRef([...fallScenes, ...falls.filter((e) => e.kind !== "scene"), ...dizzyBeforeFall]),
@@ -128,6 +129,19 @@ export function detectSignals(events: HomeEvent[]): Signal[] {
       thisWeek: homeboundDays.join(" · "),
       evidence: events.filter((e) => homeboundDays.includes(e.day) && (e.kind === "visit" || OUTING_NO.test(e.text))),
       homeFixes: ["현관에 앉아서 신발 신는 의자 + 현관 손잡이", "요양보호사 동행 산책"],
+    });
+  }
+
+  const videoFalls = events.filter((e) => e.kind === "video" && e.text.includes(VL_FALL_MARK));
+  if (videoFalls.length > 0) {
+    signals.unshift({
+      id: "video-fall",
+      severity: "red",
+      title: "실제 영상에서 넘어짐 감지 (Qwen VL)",
+      usual: "앉아 있거나 걷는 장면",
+      thisWeek: `${videoFalls[0].label} 부터 ${videoFalls.length}프레임`,
+      evidence: videoFalls,
+      homeFixes: ["넘어짐 프레임이 나오면 가족에게 바로 알림(백로그)", "자주 다니는 길 바닥에 미끄럼 방지 매트"],
     });
   }
 

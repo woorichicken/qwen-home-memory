@@ -38,7 +38,7 @@
   .source.hl { outline: 2px solid var(--blue); }
   .source b { font-size: 14px; } .source .loc { color: var(--muted); font-size: 12px; }
   .kind { display: inline-block; font-size: 11px; color: white; border-radius: 5px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
-  .kind.kakao { background: var(--kakao); color: #3b2f00; } .kind.call { background: var(--call); } .kind.scene { background: var(--scene); } .kind.visit { background: var(--visit); } .kind.doc { background: var(--doc); }
+  .kind.kakao { background: var(--kakao); color: #3b2f00; } .kind.call { background: var(--call); } .kind.scene { background: var(--scene); } .kind.visit { background: var(--visit); } .kind.doc { background: var(--doc); } .kind.video { background: var(--red); }
   pre.viewer { white-space: pre-wrap; background: #fbfaf8; border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13px; max-height: 320px; overflow: auto; }
   pre.viewer mark { background: #fff1a8; }
   .signals { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
@@ -124,7 +124,7 @@ const SAMPLE_QUESTIONS = [
   "왜 엄마는 밤에 깜깜한 복도로 다녀?",
   "어르신이 넘어진 장면 영상 몇 초야?",
 ];
-const KIND_LABEL = { kakao: "카톡", call: "통화", scene: "연출 장면", visit: "일지", doc: "문서" };
+const KIND_LABEL = { kakao: "카톡", call: "통화", scene: "연출 장면", visit: "일지", doc: "문서", video: "실제 영상" };
 const DAYS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"];
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -227,7 +227,7 @@ async function loadSignals() {
   $("signalCards").innerHTML = signals.map((s) => `<div class="signal ${s.severity}">
     <h3>${escapeHtml(s.title)}</h3>
     <div class="row">평소: ${escapeHtml(s.usual)}</div><div class="row">이번 주: <b>${escapeHtml(s.thisWeek)}</b></div>
-    <ul>${s.evidence.map((e) => `<li class="ev" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${e.at.slice(5).replace("T", " ")}</span>${escapeHtml(e.text.slice(0, 70))}</li>`).join("")}</ul>
+    <ul>${s.evidence.map((e) => `<li class="ev" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${escapeHtml(e.label ?? e.at.slice(5).replace("T", " "))}</span>${escapeHtml(e.text.slice(0, 70))}</li>`).join("")}</ul>
     <div class="fix">집 개선안 · ${s.homeFixes.map(escapeHtml).join(" · ")}</div></div>`).join("");
   document.querySelectorAll("#signalCards .ev").forEach((el) => el.onclick = () => { const [p, n] = refParts(el.dataset.ref); showSource("signalViewer", p, n); });
   return signals;

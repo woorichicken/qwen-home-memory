@@ -1,6 +1,6 @@
 import { readdir } from "node:fs/promises";
 
-export type SourceKind = "kakao" | "call" | "scene" | "visit" | "doc";
+export type SourceKind = "kakao" | "call" | "scene" | "visit" | "doc" | "video";
 
 export type HomeEvent = {
   at: string;
@@ -9,6 +9,7 @@ export type HomeEvent = {
   who?: string;
   text: string;
   ref: string;
+  label?: string;
 };
 
 const CORPUS = "corpus";
@@ -26,6 +27,10 @@ const SCENE_LINE = /^- (\d{4}-\d{2}-\d{2})\(.\) (\d{2}:\d{2}) · ([^·]+) · 장
 
 const VISIT_FILE = `${CORPUS}/docs/요양보호사-방문일지-1201-1207.md`;
 const VISIT_ROW = /^\| (\d{2})-(\d{2})\(.\) \| (\d{2}:\d{2})~[^|]* \| ([^|]*) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$/;
+
+const VIDEO_SCENE_FILE = `${CORPUS}/scenes/aihub167-fall.md`;
+const VIDEO_SCENE_LINE = /^- \[(\d{2}):(\d{2})\] (.+)$/;
+const VIDEO_RECORDED_DAY = "2020-10-16";
 
 const DOC_DATE_IN_NAME = /(\d{4})(\d{2})(\d{2})\.md$/;
 const DOC_DEFAULT_TIME = "09:30";
@@ -123,7 +128,26 @@ async function docEvents(): Promise<HomeEvent[]> {
   return events;
 }
 
+async function videoSceneEvents(): Promise<HomeEvent[]> {
+  const events: HomeEvent[] = [];
+  (await readLines(VIDEO_SCENE_FILE)).forEach((line, index) => {
+    const scene = VIDEO_SCENE_LINE.exec(line);
+    if (!scene) return;
+    const [, minutes, seconds, text] = scene;
+    events.push({
+      at: `${VIDEO_RECORDED_DAY}T00:${minutes}:${seconds}`,
+      day: VIDEO_RECORDED_DAY,
+      kind: "video",
+      who: "시험 영상(AI Hub 167) · Qwen VL",
+      text,
+      ref: `${VIDEO_SCENE_FILE}:${index + 1}`,
+      label: `시험 영상 ${minutes}:${seconds}`,
+    });
+  });
+  return events;
+}
+
 export async function loadEvents(): Promise<HomeEvent[]> {
-  const groups = await Promise.all([kakaoEvents(), callEvents(), sceneEvents(), visitEvents(), docEvents()]);
+  const groups = await Promise.all([kakaoEvents(), callEvents(), sceneEvents(), visitEvents(), docEvents(), videoSceneEvents()]);
   return groups.flat().sort((a, b) => a.at.localeCompare(b.at));
 }
