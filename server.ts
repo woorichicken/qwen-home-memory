@@ -79,7 +79,8 @@ function visualPreview(file: string, startSec: number | null): string | null {
 
 async function visualSearch(query: string): Promise<{ query: string; engine: string; seconds: number; results: VisualHit[] }> {
   const startedAt = performance.now();
-  const child = Bun.spawn(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", AUTORAG_REMOTE, VISUAL_SEARCH_SCRIPT], {
+  const command = AUTORAG_REMOTE ? ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", AUTORAG_REMOTE, VISUAL_SEARCH_SCRIPT] : [VISUAL_SEARCH_SCRIPT];
+  const child = Bun.spawn(command, {
     stdin: new TextEncoder().encode(`${query}\0`),
     stdout: "pipe",
     stderr: "pipe",
@@ -388,6 +389,7 @@ async function summarize(range: string): Promise<string> {
 
 Bun.serve({
   port: PORT,
+  ...(process.env.HOST ? { hostname: process.env.HOST } : {}),
   idleTimeout: 255,
   async fetch(request) {
     const url = new URL(request.url);

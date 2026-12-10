@@ -107,6 +107,9 @@ SYNC_KEY=1 ./scripts/sync-spark.sh
 AUTORAG_REMOTE=spark-ts bun server.ts
 AUTORAG_REMOTE=spark-ts EVAL_CONCURRENCY=4 bun scripts/eval.ts   # 평가 20문항 → eval/results.md
 
+# 화면 서버도 스파크에서(엔진과 같은 기계 · tailscale IP 에만 바인딩 · PID 는 스파크 .server.pid)
+WITH_DATA=1 ./scripts/remote/deploy.sh   # 처음 한 번: 그림·영상 프레임·통화 음성·다시 보기 기록까지. 이후 화면만 바꿀 땐 ./scripts/remote/deploy.sh
+
 # 새 기록 넣기 · 영상 직접 검색을 켤 때(시연 색인과 다른 원격 폴더를 쓴다)
 INGEST=1 VISUAL_SEARCH=1 AUTORAG_REMOTE=spark-ts AUTORAG_REMOTE_ROOT=<시험 폴더> PORT=4313 bun server.ts
 curl -F kind=call -F at=2026-12-08T19:30 -F file=@call.m4a localhost:4313/api/ingest   # → {id} · GET /api/ingest/<id>
