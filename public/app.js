@@ -348,6 +348,14 @@ function revisionNote() {
   return live.revisions.map((r) => `<p class="home-fix-note">${icon("retry")}스스로 고침(${esc(r.op ?? "")}) · ${r.original ? `<del>${esc(String(r.original).slice(0, 40))}</del> → ` : ""}${r.replacement ? `<ins>${esc(String(r.replacement).slice(0, 40))}</ins> · ` : ""}${esc(r.reason ?? "")}</p>`).join("");
 }
 
+function showFailure(question) {
+  const active = live.stages.findIndex((x) => x.state === "run");
+  if (active >= 0) setStage(active, "err", "여기서 멈췄어요");
+  $("bar").classList.add("ds-progress--err");
+  $("answer").innerHTML = `<p class="home-answer-tag"><span class="ds-chip ds-chip--err">${icon("alert")}오류</span></p><p>답을 만들지 못했어요. 질문을 조금 바꿔 다시 물어봐 주세요</p>
+    <button class="ds-button ds-button--solid home-ask-again" type="button" data-again="${esc(question)}">${icon("retry")}다시 묻기</button>`;
+}
+
 function ask(question) {
   if (!question) return;
   live.source?.close();
@@ -361,6 +369,7 @@ function ask(question) {
   $("answer").innerHTML = '<span class="ds-typing" aria-label="답을 만드는 중"><i></i><i></i><i></i></span>';
   $("sources").innerHTML = ""; $("srcWait").hidden = false; $("srcDone").hidden = true; $("srcCount").textContent = "";
   $("engine").textContent = "";
+  $("bar").classList.remove("ds-progress--err");
   $("log").innerHTML = "";
   setStage(0, "run");
   setAgentState(); tick();
@@ -425,13 +434,8 @@ function ask(question) {
     clearInterval(live.timer);
     tick();
     appendLog(`exit ${d.exitCode} · ${d.seconds}s${d.stderr?.length ? ` · ${d.stderr.join(" | ")}` : ""}`, live.failed ? "err" : "done");
-    if (live.failed) {
-      const active = live.stages.findIndex((x) => x.state === "run");
-      if (active >= 0) setStage(active, "err", "여기서 멈췄어요");
-      $("bar").classList.add("ds-progress--err");
-      $("answer").innerHTML = `<p class="home-answer-tag"><span class="ds-chip ds-chip--err">${icon("alert")}오류</span></p><p>답을 만들지 못했어요. 질문을 조금 바꿔 다시 물어봐 주세요</p>
-        <button class="ds-button ds-button--solid home-ask-again" type="button" data-again="${esc(question)}">${icon("retry")}다시 묻기</button>`;
-    } else {
+    if (live.failed) showFailure(question);
+    else {
       const tag = $("answer").querySelector(".home-answer-tag .ds-chip--ok");
       if (tag) tag.textContent = `최종 답 · ${d.seconds}초`;
     }
@@ -443,8 +447,9 @@ function ask(question) {
     source.close();
     live.finished = true; live.failed = true;
     clearInterval(live.timer);
-    setAgentState();
     appendLog("연결이 끊겼어요", "err");
+    showFailure(question);
+    setAgentState();
   };
 }
 
