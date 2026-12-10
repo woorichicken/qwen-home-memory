@@ -333,7 +333,7 @@ function appendLog(line, cls = "plain") {
 const elapsedSeconds = () => Math.round((Date.now() - live.started) / 1000);
 function tick() {
   const s = elapsedSeconds();
-  $("elapsed").textContent = `${s}초 · 보통 40~60초`;
+  $("elapsed").textContent = `${s}초 · 보통 2~4분`;
   $("bar").setAttribute("style", `--v:${live.finished && !live.failed ? 1 : Math.min(s / EXPECT_SECONDS, 1).toFixed(3)}`);
   $("slow").textContent = !live.finished && s > SLOW_AFTER_SECONDS ? "조금 더 걸리고 있어요 — 기록이 많은 질문은 1분이 넘기도 해요" : "";
 }
