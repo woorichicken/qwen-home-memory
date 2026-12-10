@@ -5,3 +5,4 @@ media/
 .autorag/
 *.log
 .DS_Store
+!.env.example

@@ -1,0 +1,14 @@
+{
+  "name": "qwen-home-memory",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:feedback": "bun build widget/feedback.tsx --outfile public/feedback.js --format esm --minify --target browser --define process.env.NODE_ENV='\"production\"'"
+  },
+  "devDependencies": {
+    "@solhun/feedback-kit-core": "^0.17.0",
+    "@solhun/feedback-kit-web": "^0.17.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

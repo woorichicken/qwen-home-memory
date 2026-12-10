@@ -38,6 +38,7 @@ function sse(event: string, data: unknown): Uint8Array {
   return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
+const FEEDBACK_LOADER = `<script type="module">import("/feedback.js").then(async (kit) => kit.mountFeedback(await (await fetch("/api/feedback-config")).json()));</script>`;
 const ANSWER_CACHE_DIR = "cache/answers";
 const DEMO_CACHE = process.env.DEMO_CACHE ?? "auto";
 const REACHABILITY_TTL_MS = 30_000;
@@ -191,7 +192,15 @@ Bun.serve({
   idleTimeout: 255,
   async fetch(request) {
     const url = new URL(request.url);
-    if (url.pathname === "/") return new Response(Bun.file("public/index.html"));
+    if (url.pathname === "/") {
+      if (!url.searchParams.has("feedback")) return new Response(Bun.file("public/index.html"));
+      const page = (await Bun.file("public/index.html").text()).replace("</body>", `${FEEDBACK_LOADER}</body>`);
+      return new Response(page, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
+    if (url.pathname === "/feedback.js") return new Response(Bun.file("public/feedback.js"), { headers: { "Content-Type": "text/javascript; charset=utf-8" } });
+    if (url.pathname === "/api/feedback-config") {
+      return Response.json({ endpoint: process.env.DP_FEEDBACK_URL ?? "", token: process.env.DP_FEEDBACK_KEY ?? "" });
+    }
     const stylesheet = /^\/(tokens|app)\.css$/.exec(url.pathname);
     if (stylesheet) return new Response(Bun.file(`public/${stylesheet[1]}.css`), { headers: { "Content-Type": "text/css; charset=utf-8" } });
     if (url.pathname === "/api/events") return Response.json(await events());
