@@ -124,7 +124,7 @@ async function processKakao(bytes: Uint8Array): Promise<{ file: string; snippet:
   return { file, snippet: longest };
 }
 
-async function processCall(bytes: Uint8Array, at: string): Promise<{ file: string; snippet: string }> {
+async function processCall(bytes: Uint8Array, at: string, party: string): Promise<{ file: string; snippet: string }> {
   const when = AT_FIELD.exec(at);
   if (!when) throw new Error("통화 시각(at)이 필요합니다 — 예: 2026-12-08T19:30");
   const [, y, m, d, hh, mm] = when;
@@ -149,6 +149,7 @@ async function processCall(bytes: Uint8Array, at: string): Promise<{ file: strin
     "",
     `- 원본 음성: \`${audioFile}\``,
     `- 받아쓰기: Qwen \`${MODELS.asr}\` (화자 구분 없음)`,
+    ...(party.trim() ? [`- 통화: ${party.trim().replace(/\s+/g, " ")}`] : []),
     "",
     transcript.trim(),
     "",
@@ -275,7 +276,7 @@ async function findInIndex(deps: IngestDeps, file: string, snippet: string, engi
   return results.some((r) => r.source.includes(path) && (!marker || (r.content ?? "").includes(marker)));
 }
 
-export function startIngest(kind: IngestKind, file: File, fields: { at: string; place: string; title: string }, deps: IngestDeps): IngestJob {
+export function startIngest(kind: IngestKind, file: File, fields: { at: string; place: string; title: string; party: string }, deps: IngestDeps): IngestJob {
   const job = newJob(kind);
   queue = queue.then(async () => {
     job.state = "running";
@@ -289,7 +290,7 @@ export function startIngest(kind: IngestKind, file: File, fields: { at: string; 
       const before = await deps.countEvents(KIND_EVENT[kind]);
       const produced: { file: string; snippet: string; marker?: string } = await step(job, "process", async (detail) => {
         if (kind === "kakao") return processKakao(bytes);
-        if (kind === "call") return processCall(bytes, fields.at);
+        if (kind === "call") return processCall(bytes, fields.at, fields.party);
         if (kind === "doc") return processDoc(bytes, file.type, fields.at, fields.title, detail);
         return processFrame(bytes, file.type, fields.at, fields.place);
       });

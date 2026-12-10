@@ -10,6 +10,7 @@ export type HomeEvent = {
   text: string;
   ref: string;
   label?: string;
+  party?: string;
 };
 
 const CORPUS = "corpus";
@@ -21,6 +22,20 @@ const KAKAO_LINE = /^\[([^\]]+)\] \[(오전|오후) (\d{1,2}):(\d{2})\] (.+)$/;
 
 const CALL_HEADER = /^# 가족 통화 받아쓰기 — (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/;
 const CALL_NOTICE = /^가상 데모 자료입니다\.[^.]*\.\s*/;
+const CALL_PARTY_LINE = /^- 통화: (.+)$/;
+const STORY_FILE = "data/story.md";
+const STORY_CALL_ROW = /\| ([^|]+?) 통화: [^|]*\| `calls\/(call-\d{8}-\d{4})`/;
+
+async function storyCallParties(): Promise<Map<string, string>> {
+  const parties = new Map<string, string>();
+  const story = Bun.file(STORY_FILE);
+  if (!(await story.exists())) return parties;
+  for (const line of (await story.text()).split("\n")) {
+    const row = STORY_CALL_ROW.exec(line);
+    if (row) parties.set(row[2], row[1].trim().replace(/\s*↔\s*/, " ↔ "));
+  }
+  return parties;
+}
 
 const SCENE_LINE = /^- (\d{4}-\d{2}-\d{2})\(.\) (\d{2}:\d{2}) · ([^·]+) · 장면 (C\d+) — (.+)$/;
 
@@ -68,10 +83,12 @@ async function kakaoFileEvents(file: string): Promise<HomeEvent[]> {
 async function callEvents(): Promise<HomeEvent[]> {
   const dir = `${CORPUS}/calls`;
   const events: HomeEvent[] = [];
+  const storyParties = await storyCallParties();
   for (const file of (await readdir(dir)).filter((f) => f.endsWith(".md")).sort()) {
     const lines = await readLines(`${dir}/${file}`);
     const header = lines.map((l) => CALL_HEADER.exec(l)).find(Boolean);
     if (!header) continue;
+    const party = lines.map((l) => CALL_PARTY_LINE.exec(l)?.[1]).find(Boolean) ?? storyParties.get(file.replace(/\.md$/, ""));
     const transcript = lines.filter((l) => l && !l.startsWith(">") && !l.startsWith("#") && !l.startsWith("- ")).join(" ");
     const lastLine = lines.findLastIndex((l) => l.trim().length > 0);
     events.push({
@@ -81,6 +98,7 @@ async function callEvents(): Promise<HomeEvent[]> {
       who: "통화(Qwen 받아쓰기)",
       text: transcript.replace(CALL_NOTICE, ""),
       ref: `${dir}/${file}:${lastLine + 1}`,
+      ...(party ? { party } : {}),
     });
   }
   return events;

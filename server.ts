@@ -115,7 +115,7 @@ async function ingestRequest(request: Request): Promise<Response> {
   if (!INGEST_KINDS.has(kind)) return Response.json({ error: "kind 는 kakao · call · doc · frame 중 하나" }, { status: 400 });
   if (!(file instanceof File)) return Response.json({ error: "file 이 필요합니다" }, { status: 400 });
   if (file.size > INGEST_MAX_BYTES) return Response.json({ error: "40MB 이하만 받습니다" }, { status: 413 });
-  const job = startIngest(kind, file, { at: String(form?.get("at") ?? ""), place: String(form?.get("place") ?? ""), title: String(form?.get("title") ?? "") }, {
+  const job = startIngest(kind, file, { at: String(form?.get("at") ?? ""), place: String(form?.get("place") ?? ""), title: String(form?.get("title") ?? ""), party: String(form?.get("party") ?? "").slice(0, 40) }, {
     countEvents: async (k) => (await events()).filter((e) => e.kind === k).length,
     invalidate: invalidateEvents,
     remote: AUTORAG_REMOTE,
