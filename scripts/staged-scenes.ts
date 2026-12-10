@@ -1,3 +1,4 @@
+import { rm } from "node:fs/promises";
 const STORY_FILE = "data/story.md";
 const OUTPUT_FILE = "corpus/scenes/home-cctv-staged.md";
 const SCENE_ROW = /^\| (C\d+) \| (\d{2})-(\d{2})\((.)\) (\d{2}:\d{2}) \| ([^|]+) \| [^|]+ \| ([^|]+) \|/;
@@ -29,5 +30,9 @@ const markdown = [
   "",
 ].join("\n");
 
-await Bun.write(OUTPUT_FILE, markdown);
+if (lines.length === 0) {
+  await rm(OUTPUT_FILE, { force: true });
+} else {
+  await Bun.write(OUTPUT_FILE, markdown);
+}
 console.log(`${rows.length} staged scenes → ${OUTPUT_FILE} (skipped ${describedByVl.size} described by Qwen VL)`);
