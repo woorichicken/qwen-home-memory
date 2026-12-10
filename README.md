@@ -36,6 +36,7 @@ Qwen AutoRAG 해커톤 2026 · 자유 아이디어 트랙.
 - **색인**: `autorag --config .autorag/config.json lite refresh --full` 로 `corpus/` 전체(장면 글 · 카톡 · 통화 받아쓰기 · 문서)를 MinSync 하이브리드 색인.
 - **설정**: `scripts/autorag-config.ts` 가 `.autorag/config.json` 을 만듭니다(모델·임베더를 모두 Qwen 으로, 웹 검색 끔, 키 값 없이 `apiKeyEnv: QWEN_API_KEY` 만).
 - **어디서 도나**: 색인·검색·평가 엔진은 원격 리눅스 서버(DGX Spark, `AUTORAG_REMOTE=spark-ts`)에서 돌고, 화면 서버는 ssh 로 `autorag search` 스트림을 그대로 받아 화면에 흘립니다(질문은 명령줄이 아니라 표준입력으로 넘김, `scripts/remote/ar.sh`). `AUTORAG_REMOTE` 를 비우면 같은 코드가 로컬 `autorag` 를 부릅니다.
+- **끊겼을 때**: 질문마다 원격 연결을 3초 안에 확인(30초 캐시)하고, 닿지 않으면 맥북 색인으로 바로 바꿉니다(화면 로그에 `engine: local (원격 엔진 연결 안 됨 → 맥북 색인)`). 성공한 답은 에이전트 로그째 `cache/answers/` 에 남아, 원격이 끊기면 같은 질문은 그 기록을 빠르게 다시 흘립니다(`engine: 캐시 · <시각> <엔진> 에서 미리 돌린 답`). `DEMO_CACHE=always|auto|off`, `/api/ask?mode=cache`.
 - **평가**: `scripts/eval.ts` 가 20문항마다 `autorag lite retrieve`(검색 적중)와 `autorag search`(답)를 호출.
 
 ## 흐름

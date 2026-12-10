@@ -16,8 +16,8 @@ const REDACTED = "[redacted]";
 const redact = (text: string) =>
   (KEY ? text.split(KEY).join(REDACTED) : text).split(REPO_ROOT + "/").join("").split(AUTORAG_REMOTE_ROOT + "/").join("");
 
-function spawnAutorag(args: string[]) {
-  if (!AUTORAG_REMOTE) {
+function spawnAutorag(args: string[], useRemote: boolean) {
+  if (!useRemote) {
     return Bun.spawn([AUTORAG_BIN, "--config", AUTORAG_CONFIG, ...args], { stdout: "pipe", stderr: "pipe", env: process.env });
   }
   const nulSeparatedArgs = new TextEncoder().encode(args.map((a) => `${a}\0`).join(""));
@@ -38,14 +38,60 @@ function sse(event: string, data: unknown): Uint8Array {
   return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
-function askStream(question: string, request: Request): Response {
+const ANSWER_CACHE_DIR = "cache/answers";
+const DEMO_CACHE = process.env.DEMO_CACHE ?? "auto";
+const REACHABILITY_TTL_MS = 30_000;
+const REPLAY_SPEEDUP = 10;
+const REPLAY_MAX_GAP_MS = 150;
+let reachability = { checkedAt: 0, ok: false };
+
+async function remoteReachable(): Promise<boolean> {
+  if (!AUTORAG_REMOTE) return false;
+  if (Date.now() - reachability.checkedAt < REACHABILITY_TTL_MS) return reachability.ok;
+  const probe = Bun.spawn(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3", AUTORAG_REMOTE, "true"], { stdout: "ignore", stderr: "ignore" });
+  reachability = { checkedAt: Date.now(), ok: (await probe.exited) === 0 };
+  return reachability.ok;
+}
+
+function cacheFile(question: string): string {
+  const key = new Bun.CryptoHasher("sha1").update(question.trim()).digest("hex").slice(0, 16);
+  return `${ANSWER_CACHE_DIR}/${key}.json`;
+}
+
+type RecordedEvent = { event: string; data: unknown; ms: number };
+
+function askStream(question: string, request: Request, forceCache: boolean): Response {
   const startedAt = Date.now();
   const args = ["search", `${question}\n${STORY_CONTEXT}`, "--json"];
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const child = spawnAutorag(args);
+      const cached = Bun.file(cacheFile(question));
+      const remoteOk = await remoteReachable();
+      const useCache = (await cached.exists()) && (forceCache || DEMO_CACHE === "always" || (DEMO_CACHE === "auto" && AUTORAG_REMOTE !== "" && !remoteOk));
+      if (useCache) {
+        const recording = await cached.json() as { recordedAt: string; host: string; events: RecordedEvent[] };
+        let previousMs = 0;
+        for (const { event, data, ms } of recording.events) {
+          await Bun.sleep(Math.min((ms - previousMs) / REPLAY_SPEEDUP, REPLAY_MAX_GAP_MS));
+          previousMs = ms;
+          const replayed = event === "start"
+            ? { ...(data as object), host: `캐시 · ${recording.recordedAt} ${recording.host} 에서 미리 돌린 답` }
+            : data;
+          controller.enqueue(sse(event, replayed));
+        }
+        controller.close();
+        return;
+      }
+
+      const host = remoteOk ? AUTORAG_REMOTE : AUTORAG_REMOTE ? "local (원격 엔진 연결 안 됨 → 맥북 색인)" : "local";
+      const recorded: RecordedEvent[] = [];
+      const send = (event: string, data: unknown) => {
+        recorded.push({ event, data, ms: Date.now() - startedAt });
+        controller.enqueue(sse(event, data));
+      };
+      const child = spawnAutorag(args, remoteOk);
       request.signal.addEventListener("abort", () => child.kill());
-      controller.enqueue(sse("start", { command: `autorag search "${question}" --json`, model: MODELS.text, host: AUTORAG_REMOTE || "local" }));
+      send("start", { command: `autorag search "${question}" --json`, model: MODELS.text, host });
 
       let pending = "";
       let partialLine = "";
@@ -56,7 +102,7 @@ function askStream(question: string, request: Request): Response {
         for (const line of lines) {
           pending += `${line}\n`;
           try {
-            controller.enqueue(sse("agent", JSON.parse(redact(pending))));
+            send("agent", JSON.parse(redact(pending)));
             pending = "";
           } catch {
             // the agent pretty-prints its final objects across many lines; keep reading until the object closes
@@ -66,8 +112,12 @@ function askStream(question: string, request: Request): Response {
       const exitCode = await child.exited;
       const stderr = redact(await new Response(child.stderr).text());
       const errorLines = stderr.split("\n").filter((l) => l && !/ExperimentalWarning|trace-warnings/.test(l));
-      controller.enqueue(sse("done", { exitCode, seconds: Math.round((Date.now() - startedAt) / 1000), stderr: errorLines.slice(-5) }));
+      send("done", { exitCode, seconds: Math.round((Date.now() - startedAt) / 1000), stderr: errorLines.slice(-5) });
       controller.close();
+      if (exitCode === 0) {
+        const recordedAt = new Date().toLocaleString("sv-SE", { timeZone: "Asia/Seoul" }).slice(5, 16);
+        await Bun.write(cacheFile(question), JSON.stringify({ question, recordedAt, host, events: recorded }, null, 1));
+      }
     },
   });
   return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
@@ -150,7 +200,7 @@ Bun.serve({
     if (url.pathname === "/api/ask") {
       const question = url.searchParams.get("q")?.trim();
       if (!question) return new Response("q is required", { status: 400 });
-      return askStream(question, request);
+      return askStream(question, request, url.searchParams.get("mode") === "cache");
     }
     if (url.pathname === "/api/summary") {
       try {
