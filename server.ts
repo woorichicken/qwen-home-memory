@@ -7,7 +7,7 @@ const PORT = Number(process.env.PORT ?? 4310);
 const AUTORAG_BIN = process.env.AUTORAG_BIN ?? `${process.env.HOME}/.bun/bin/autorag`;
 const AUTORAG_CONFIG = resolve(".autorag/config.json");
 const REPO_ROOT = resolve(".");
-const STORY_CONTEXT = "(기준: 오늘은 2026-12-08, 살펴볼 기간은 2026-12-01~12-07 한 주. 「엄마」는 혼자 사시는 어머니.)";
+const STORY_CONTEXT = "(기준: 오늘은 2026-12-08. 가족 기록은 2026-12-01~12-07 한 주이고 「엄마」는 혼자 사시는 어머니. 장면 기록 aihub167-fall 은 엄마 집이 아닌 공용 실내에서 찍은 시험 영상이다.)";
 const KEY = process.env.QWEN_API_KEY ?? "";
 const REDACTED = "[redacted]";
 
