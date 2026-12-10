@@ -1,0 +1,99 @@
+# 엄마 집 기억 (qwen-home-memory)
+
+혼자 사시는 부모님 집의 **CCTV 장면 · 가족 카카오톡 · 통화 음성 · 진료·약 문서**를 한 색인으로 묶어,
+「엄마 지난주에 약 제때 드셨어?」 같은 질문에 **출처(카톡 줄 · 문서 · 영상 시각)가 달린 답**을 주고,
+하루·한 주 타임라인과 **평소와 다른 신호 → 집 개선안**을 보여 주는 서비스입니다.
+
+Qwen AutoRAG 해커톤 2026 · 자유 아이디어 트랙.
+
+## 해결할 문제
+
+- 대상: 떨어져 사는 부모님을 챙기는 자녀(와 요양보호사).
+- 부모님 소식은 카톡·전화·요양보호사 일지·병원 문서·집 카메라에 **흩어져** 있어서, 「약 바꾼 뒤로 밤에 비틀거리신다」 같은 **여러 출처를 이어야 보이는 신호**를 놓칩니다.
+- 이 서비스는 출처를 한 색인에 넣고, 질문에는 근거 줄을 달아 답하고, 규칙으로 평소와 다른 신호를 짚어 **집을 어떻게 고칠지**(복도 센서등·손잡이·문턱 경사판…)까지 잇습니다.
+
+## 화면
+
+| 탭 | 하는 일 |
+|---|---|
+| 질문 | 질문 → 서비스가 **AutoRAG Agent(`autorag search`)를 호출** → 에이전트 진행 로그(검색·수정 과정)를 실시간으로 보여 주고, 먼저 찾은 답 → 보강된 최종 답 + 번호 인용 → 인용을 누르면 원문 줄이 열림 |
+| 평소와 다른 신호 | 기록을 규칙으로 세어 신호 6종(밤길 비틀거림 · 낙상+직전 어지럼 · 어지럼 · 처방 변경 직후 · 저녁 약 늦음 · 외출 없음)과 근거 줄 · 집 개선안 |
+| 한 주 타임라인 | 12-01~12-07 날짜별로 장면 · 통화 · 일지 · 문서 · 신호 근거 카톡. 날짜를 누르면 Qwen 이 그날을 요약(근거 줄 포함) |
+| 영상 장면 기록 | 영상에서 뽑은 프레임과 Qwen VL 이 쓴 장면 글. 넘어짐으로 본 프레임은 ⚠ |
+
+## 사용 모델과 용도
+
+| 모델 | 용도 |
+|---|---|
+| Qwen `qwen3.8-flash` | AutoRAG Agent 의 답 모델 · 결정 모델(`jev.backend: sllm`) · 질문 분해 모델, 타임라인 요약, 평가 채점 |
+| Qwen `text-embedding-v4` (1024차원) | AutoRAG(MinSync) 색인 임베딩 |
+| Qwen `qwen3-vl-plus` | CCTV 프레임 → 「[분:초] 무슨 일」 장면 글 (`scripts/describe-video.ts`) |
+| Qwen `qwen3.8-omni-flash` | 가족 통화 음성(m4a) → 받아쓰기 글 (`scripts/transcribe-calls.ts`) |
+
+## AutoRAG Agent 사용 위치
+
+- **서비스 질문 답변**: `server.ts` 의 `askStream()` 이 `autorag --config .autorag/config.json search "<질문>" --json` 을 자식 프로세스로 실행하고, 에이전트가 내보내는 JSON 스트림(progress · preliminary · revision · 최종 answer/results)을 화면(질문 탭)으로 중계합니다.
+- **색인**: `autorag --config .autorag/config.json lite refresh --full` 로 `corpus/` 전체(장면 글 · 카톡 · 통화 받아쓰기 · 문서)를 MinSync 하이브리드 색인.
+- **설정**: `scripts/autorag-config.ts` 가 `.autorag/config.json` 을 만듭니다(모델·임베더를 모두 Qwen 으로, 웹 검색 끔, 키 값 없이 `apiKeyEnv: QWEN_API_KEY` 만).
+- **평가**: `scripts/eval.ts` 가 20문항마다 `autorag lite retrieve`(검색 적중)와 `autorag search`(답)를 호출.
+
+## 흐름
+
+```
+CCTV 영상 ──ffmpeg 프레임(768px)──▶ qwen3-vl-plus ──▶ corpus/scenes/*.md ─┐
+통화 m4a  ──────────────────────▶ qwen3.8-omni-flash ▶ corpus/calls/*.md ─┤
+가족 카톡 내보내기 txt ─────────────────────────────▶ corpus/kakao/ ─────┼─▶ AutoRAG 색인(text-embedding-v4)
+진료·처방·방문일지 ─────────────────────────────────▶ corpus/docs/ ──────┘          │
+                                                                                   ▼
+          화면: 질문 ─▶ server.ts ─▶ autorag search(qwen3.8-flash) ─▶ 출처 달린 답 · 에이전트 로그
+                타임라인·신호 ◀─ server/sources.ts(원문 파싱) · server/signals.ts(규칙) · Qwen 요약
+```
+
+## 데이터 — 무엇이 진짜고 무엇이 미리 만든 것인가
+
+| 데이터 | 성격 |
+|---|---|
+| 카톡 · 통화 대본/음성 · 진료·처방·방문일지 (`corpus/kakao`·`corpus/docs`·`data/calls`) | **가상 데모 자료** — 인물·기관(가상내과의원 A 등)은 모두 지어낸 것. 음성은 macOS `say` 합성 |
+| 통화 받아쓰기 `corpus/calls/*.md` | 위 음성을 Qwen omni 로 받아쓴 결과(**미리 생성한 데이터**, 스크립트로 다시 만들 수 있음) |
+| 장면 글 `corpus/scenes/aihub167-fall.md` | 실제 영상 프레임을 Qwen VL 이 쓴 결과(**미리 생성한 데이터**). 영상: 한국지능정보사회진흥원 **AI Hub 「시니어 이상행동 영상」(dataSetSn=167)** 샘플(공용 실내 낙상 연출). **원본 영상·프레임은 저장소에 넣지 않음**(`media/` 는 `.gitignore`) |
+| 장면 글 `corpus/scenes/home-cctv-staged.md` | 집 안 장면 C1~C8 은 **영상이 아직 없어** 시나리오의 장면 설명을 글로 **미리 작성**한 것(「연출 장면 설명 · 영상 대기」로 표시). 영상이 생기면 같은 파이프라인(`extract-frames` → `describe-video`)에 넣는다 |
+| `eval/questions.md` | 평가 20문항(색인 대상 아님) |
+
+영상 판정(167 낙상): 프레임 53장(10초 간격 + 250~275초 1초 간격) → `lite retrieve "어르신이 넘어진 장면"` 1위가 장면 글 04:25~04:33 구간이고, Qwen VL 이 04:30(270초)을 ⚠ 넘어짐으로 적었습니다. 눈으로 본 실제 넘어짐도 269~270초입니다(라벨 7801~7860프레임 ≈ 260~262초와는 약 9초 차이).
+
+## 평가
+
+<!-- eval:start -->
+(평가 실행 중)
+<!-- eval:end -->
+
+## 실행 방법
+
+필요: macOS · [Bun](https://bun.sh) · ffmpeg · `bun install -g @autorag/librarian`(2.17.2) · Qwen API 키
+
+```bash
+export QWEN_API_KEY=...            # 키는 환경변수로만. 저장소에 쓰지 않는다
+export QWEN_BASE_URL=...           # OpenAI 호환 Base URL (끝이 /v1)
+# (1Password 를 쓰면) source scripts/keys.zsh
+
+bun scripts/transcribe-calls.ts    # 통화 음성 → 받아쓰기 글 (Qwen omni)
+bun scripts/extract-frames.ts      # media/ 의 영상 → 프레임 (ffmpeg)
+bun scripts/describe-video.ts      # 프레임 → 장면 글 (Qwen VL)
+bun scripts/staged-scenes.ts       # 영상 대기 장면 C1~C8 → 연출 장면 글
+bun scripts/autorag-config.ts      # .autorag/config.json 생성
+autorag --config .autorag/config.json lite refresh --full   # 색인
+bun server.ts                      # http://localhost:4310
+bun scripts/eval.ts                # 평가 20문항 → eval/results.md
+```
+
+## 다음 단계
+
+- 신호가 뜨면 가족 단톡·문자로 **알림 보내기**(오늘 범위 밖 — 백로그).
+- 집 안 장면 C1~C8 실제 영상(연출 촬영)을 같은 파이프라인으로 색인.
+- 카카오톡 실제 연동(AutoRAG kakao 데이터소스) — 사용자 동의 흐름을 먼저 설계.
+- 신호 규칙의 기준선을 「지난 4주 평균」으로 학습.
+
+## 한계
+
+- 답 한 번에 약 2~3분 걸립니다(AutoRAG 에이전트가 찾고 → 먼저 답하고 → 스스로 고칩니다). 화면은 먼저 찾은 답을 바로 보여 줍니다.
+- 신호는 규칙(키워드·시각·횟수) 기반입니다. 의료 판단이 아니며, 실제 사용 전 보호자·의료진 확인이 필요합니다.
