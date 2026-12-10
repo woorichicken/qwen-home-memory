@@ -49,7 +49,7 @@
 
       <section class="home-view home-col" data-for="2">
         <header class="home-head">
-          <h1 class="home-title">평소와 다른 신호 <span class="home-title-sub">12-01 ~ 12-07</span></h1>
+          <h1 class="home-title">평소와 다른 신호 <span class="home-title-sub" id="sigRange"></span></h1>
           <p class="home-note">모델이 아니라 기록 자체를 규칙으로 셉니다 — 의료 판단 아님. 신호를 누르면 오른쪽에 근거와 집 개선안이 열립니다.</p>
         </header>
         <div class="ds-rows home-sig-list" id="sigList"></div>
@@ -79,7 +79,7 @@
 
       <section class="home-view home-wide" data-for="5">
         <header class="home-head home-head--row">
-          <h1 class="home-title">한 주 타임라인 <span class="home-title-sub">12-01(화) ~ 12-07(월)</span></h1>
+          <h1 class="home-title">한 주 타임라인 <span class="home-title-sub" id="weekRange"></span></h1>
           <div class="home-legend" id="legend"></div>
           <label class="home-note"><input type="checkbox" id="allKakao"> 카톡 전체 보기</label>
           <button class="ds-button ds-button--soft" id="weekSummary" type="button"><svg><use href="/icons.svg#sparkle"/></svg>Qwen 한 주 요약</button>
@@ -135,7 +135,9 @@
             <header class="home-conn-head"><span class="ds-tile ds-tile--run"><svg><use href="/icons.svg#camera"/></svg></span><span class="home-conn-title"><b>집 카메라 5대</b><small>영상에서 그림을 뽑아 Qwen VL 이 글로 적고 색인에 넣습니다</small></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨</span></header>
             <p class="home-conn-meta" id="connCamMeta"></p>
             <div class="home-cams-mini" id="camRows"></div>
-            <a class="ds-button ds-button--soft home-cam-add" href="#c1"><svg><use href="/icons.svg#plus"/></svg>카메라 추가</a>
+            <div class="home-ingest-row"><a class="ds-button ds-button--soft home-cam-add" href="#c1"><svg><use href="/icons.svg#plus"/></svg>카메라 추가</a>
+              <form class="home-ingest-form home-ingest-inline" data-ingest="frame"><label class="ds-button ds-button--soft home-file-btn"><input class="home-file" type="file" name="file" accept="image/*"><svg><use href="/icons.svg#camera"/></svg><span data-file-name>장면 그림 고르기</span></label><select class="home-ingest-input" name="place" aria-label="자리" data-place-select></select><input class="home-ingest-input" type="datetime-local" name="at" aria-label="찍힌 시각" data-default-at><button class="ds-button ds-button--solid" type="submit">넣기</button></form></div>
+            <div class="home-ingest" data-ingest-out="frame" hidden></div>
             <div class="home-conn-how">
               <span class="ds-label home-conn-ways-label">연결 방법 — 둘 중 하나</span>
               <div class="home-conn-ways">
@@ -150,7 +152,8 @@
           <article class="ds-card home-conn" data-svc-panel="kakao">
             <header class="home-conn-head"><img class="home-svc-logo" src="/assets/logos/kakaotalk.svg" alt="카카오톡"><span class="home-conn-title"><b>카카오톡 가족방</b><small>대화 내보내기 파일(.txt)을 올립니다</small></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨</span></header>
             <p class="home-conn-meta" id="connKakaoMeta"></p>
-            <div class="ds-drop home-drop"><span class="ds-drop-icon"><svg><use href="/icons.svg#upload"/></svg></span><p class="ds-drop-title">새 내보내기 파일 올리기</p><p class="ds-drop-text">카카오톡 › 채팅방 설정 › 대화 내보내기 › 텍스트만</p></div>
+            <form class="home-ingest-form" data-ingest="kakao"><label class="ds-drop home-drop"><input class="home-file" type="file" name="file" accept=".txt,text/plain"><span class="ds-drop-icon"><svg><use href="/icons.svg#upload"/></svg></span><span class="ds-drop-title">새 내보내기 파일 올리기</span><span class="ds-drop-text">카카오톡 › 채팅방 설정 › 대화 내보내기 › 텍스트만 — 고르면 바로 색인에 넣습니다</span></label></form>
+            <div class="home-ingest" data-ingest-out="kakao" hidden></div>
           </article>
           <article class="ds-card home-conn" data-svc-panel="calls">
             <header class="home-conn-head"><span class="ds-tile"><svg><use href="/icons.svg#phone"/></svg></span><span class="home-conn-title"><b>통화 녹음</b><small>휴대폰 녹음 폴더의 가족 통화 · Qwen 받아쓰기</small></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨</span></header>
@@ -161,7 +164,8 @@
               <div class="ds-file"><span class="ds-fav">M4A</span>12-05 10:10 서연 → 은숙 선생님</div>
               <div class="ds-file"><span class="ds-fav">M4A</span>12-07 19:30 서연 ↔ 민호</div>
             </div>
-            <button class="ds-button ds-button--soft" type="button"><svg><use href="/icons.svg#folder"/></svg>녹음 폴더 바꾸기</button>
+            <form class="home-ingest-form home-ingest-inline" data-ingest="call"><label class="ds-button ds-button--soft home-file-btn"><input class="home-file" type="file" name="file" accept="audio/*,.m4a"><svg><use href="/icons.svg#phone"/></svg><span data-file-name>녹음 파일 고르기</span></label><input class="home-ingest-input" type="datetime-local" name="at" aria-label="통화 시각" data-default-at><button class="ds-button ds-button--solid" type="submit">넣기</button></form>
+            <div class="home-ingest" data-ingest-out="call" hidden></div>
           </article>
           <article class="ds-card home-conn" data-svc-panel="docs">
             <header class="home-conn-head"><span class="ds-tile"><svg><use href="/icons.svg#doc"/></svg></span><span class="home-conn-title"><b>진료 · 약 문서</b><small>처방·복약 안내, 진료 소견, 방문 일지 — 사진이나 PDF</small></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨</span></header>
@@ -172,7 +176,8 @@
               <div class="ds-file"><span class="ds-fav">PDF</span>처방·복약 안내 12-02(변경 후)</div>
               <div class="ds-file"><span class="ds-fav">PDF</span>요양보호사 방문 일지 12-01~12-07</div>
             </div>
-            <button class="ds-button ds-button--soft" type="button"><svg><use href="/icons.svg#upload"/></svg>사진 · PDF 올리기</button>
+            <form class="home-ingest-form home-ingest-inline" data-ingest="doc"><label class="ds-button ds-button--soft home-file-btn"><input class="home-file" type="file" name="file" accept="image/*,.pdf,application/pdf"><svg><use href="/icons.svg#upload"/></svg><span data-file-name>사진 · PDF 고르기</span></label><input class="home-ingest-input" type="date" name="at" aria-label="문서 날짜" data-default-day><input class="home-ingest-input" name="title" placeholder="제목(선택)" aria-label="문서 제목"><button class="ds-button ds-button--solid" type="submit">넣기</button></form>
+            <div class="home-ingest" data-ingest-out="doc" hidden></div>
           </article>
           <article class="ds-card home-conn" data-svc-panel="gmail">
             <header class="home-conn-head"><img class="home-svc-logo" src="/assets/logos/gmail.svg" alt="Gmail"><span class="home-conn-title"><b>Gmail</b><small>진료 예약 · 약국 안내 메일만 — 보낸 사람이 병원 · 약국인 것</small></span><span class="ds-chip">연결 안 됨</span></header>

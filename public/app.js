@@ -63,6 +63,7 @@ function shot(scene, size = "") {
 const state = { events: [], signals: [], overview: null, scenes: [], sceneFileLines: {}, currentSignal: null, lastResults: [] };
 const sceneById = (id) => state.scenes.find((s) => s.id === id);
 const weekDays = () => state.overview?.week?.days ?? [];
+const weekRange = (withDay = false) => { const w = state.overview?.week; if (!w) return ""; const f = withDay ? dayLabel : (d) => d.slice(5); return `${f(w.from)} ~ ${f(w.to)}`; };
 const cameraPlaces = () => (state.overview?.cameras ?? []).map((c) => c.place);
 const stamp = (iso) => { const d = new Date(iso); return iso ? `${dayLabel(iso.slice(0, 10))} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "—"; };
 const problems = {};
@@ -81,7 +82,7 @@ function renderToday() {
   const shortTitle = (t) => t.split(" (")[0].split(" + ")[0];
   $("sigTones").innerHTML = ["red", "orange"].map((sev) => {
     const list = bySev(sev);
-    return `<a class="ds-tone home-tone--${sev}" href="#2" data-pick="${esc(list[0]?.id ?? "")}"><span><span class="ds-tone-title">평소와 다른 신호 · ${SEV[sev].label}</span><br><span class="ds-tone-sub">이번 주 12-01 ~ 12-07</span></span>
+    return `<a class="ds-tone home-tone--${sev}" href="#2" data-pick="${esc(list[0]?.id ?? "")}"><span><span class="ds-tone-title">평소와 다른 신호 · ${SEV[sev].label}</span><br><span class="ds-tone-sub">이번 주 ${weekRange()}</span></span>
       <span><span class="ds-tone-num">${list.length}</span><br><span class="ds-tone-meta">${list.map((x) => esc(shortTitle(x.title))).join(" · ")}</span></span></a>`;
   }).join("") + `<a class="home-tone-quiet" href="#2"><b>${bySev("yellow").length}</b> 노랑 — ${bySev("yellow").map((x) => esc(x.title)).join(" · ")}</a>`;
   const { morning, evening } = d.meds;
@@ -501,6 +502,8 @@ function renderConnect() {
   Object.entries({ mapScenes: `장면 ${s.scenes} · 프레임 ${s.videoFrames}`, mapKakao: `메시지 ${s.kakaoLines}줄`, mapCalls: `통화 ${s.calls}건`, mapDocs: `문서 ${s.docs}개` }).forEach(([id, value]) => { $(id).textContent = value; });
   const o = state.overview, last = o.sourcesLast ?? {};
   const lastCam = [...(o.cameras ?? [])].sort((a, b) => a.lastAt.localeCompare(b.lastAt)).at(-1);
+  $("sigRange").textContent = weekRange();
+  $("weekRange").textContent = weekRange(true);
   $("svcCamMeta").textContent = `${cameraPlaces().length}대 · 장면 ${s.scenes}`;
   $("mapIndexAt").textContent = `마지막 색인 ${stamp(o.index?.at)}`;
   $("connCamMeta").textContent = `장면 ${s.scenes} · 프레임 ${s.videoFrames}${lastCam ? ` · 마지막 장면 ${stamp(lastCam.lastAt)} ${lastCam.place}` : ""}`;
@@ -567,19 +570,76 @@ document.addEventListener("keydown", (e) => {
   if ("123568".includes(e.key) && e.key.length === 1) location.hash = e.key;
 });
 
-async function boot() {
-  applyServiceName();
-  route();
-  renderChips();
-  const getJson = async (url) => (await fetch(url)).json();
-  recordings = await getJson("/api/replays").catch(() => []);
-  renderChips();
+const getJson = async (url) => (await fetch(url)).json();
+const INGEST_POLL_MS = 1500;
+const INGEST_STEP_ICON = { done: icon("check"), fail: icon("alert"), wait: "" };
+
+function ingestView(job) {
+  const steps = (job.steps ?? []).map((st) => `<li class="home-ingest-step is-${st.state}"><span class="home-ingest-dot">${st.state === "run" ? '<i class="ds-spin"></i>' : INGEST_STEP_ICON[st.state] ?? ""}</span><span><b>${esc(st.label)}</b>${st.detail ? `<small>${esc(st.detail)}</small>` : ""}</span>${st.ms ? `<span class="ds-row-meta">${(st.ms / 1000).toFixed(1)}초</span>` : ""}</li>`).join("");
+  const o = job.output;
+  const done = o && job.state === "done" ? `<p class="home-ingest-done">${icon("check-circle")}새 기록 ${o.newEvents}건 · 색인 ${o.indexSeconds}초${o.foundInIndex ? " · 색인에서 찾음" : ""} <small>${esc(o.file ?? "")}</small></p>` : "";
+  const err = job.error && !(job.steps ?? []).some((st) => st.detail === job.error) ? `<p class="home-ingest-err">${icon("alert")}${esc(job.error)}</p>` : "";
+  return `${steps ? `<ol class="home-ingest-steps">${steps}</ol>` : ""}${done}${err}`;
+}
+
+async function pollIngest(id, out) {
+  const job = await getJson(`/api/ingest/${id}`).catch(() => ({ error: "진행 상태를 읽지 못했습니다" }));
+  out.innerHTML = ingestView(job);
+  if (job.state === "done") return loadData();
+  if (!["fail", "failed"].includes(job.state) && !job.error) setTimeout(() => pollIngest(id, out), INGEST_POLL_MS);
+}
+
+async function submitIngest(form) {
+  const kind = form.dataset.ingest;
+  const out = document.querySelector(`[data-ingest-out="${kind}"]`);
+  const body = new FormData(form);
+  body.set("kind", kind);
+  out.hidden = false;
+  if (!body.get("file")?.size) { out.innerHTML = ingestView({ error: "파일을 골라 주세요" }); return; }
+  out.innerHTML = ingestView({ steps: [{ label: "올리는 중", state: "run" }] });
+  const response = await fetch("/api/ingest", { method: "POST", body }).catch(() => null);
+  const job = await response?.json().catch(() => null) ?? {};
+  if (!response?.ok) { out.innerHTML = ingestView({ error: job.error ?? "올리지 못했습니다" }); return; }
+  out.innerHTML = ingestView(job);
+  pollIngest(job.id, out);
+}
+
+function fillIngestDefaults() {
+  const today = state.overview?.today ?? "";
+  document.querySelectorAll("[data-default-at]").forEach((el) => { if (!el.value && today) el.value = `${today}T12:00`; });
+  document.querySelectorAll("[data-default-day]").forEach((el) => { if (!el.value && today) el.value = today; });
+  document.querySelectorAll("[data-place-select]").forEach((el) => { el.innerHTML = cameraPlaces().map((p) => `<option>${esc(p)}</option>`).join(""); });
+}
+
+document.addEventListener("submit", (e) => {
+  const form = e.target.closest("[data-ingest]");
+  if (form) { e.preventDefault(); submitIngest(form); }
+});
+document.addEventListener("change", (e) => {
+  const input = e.target.closest(".home-file");
+  if (!input) return;
+  const form = input.closest("[data-ingest]");
+  const name = form?.querySelector("[data-file-name]");
+  if (name && input.files[0]) name.textContent = input.files[0].name;
+  if (form?.dataset.ingest === "kakao") submitIngest(form);
+});
+
+async function loadData() {
   const [overview, signals, events] = await Promise.all([getJson("/api/overview"), getJson("/api/signals"), getJson("/api/events")]);
   await Promise.all(SCENE_FILES_FOR_THUMBS.map(async (path) => {
     const response = await fetch(`/api/source?path=${encodeURIComponent(path)}`);
     if (response.ok) state.sceneFileLines[path] = (await response.text()).split("\n");
   }));
   Object.assign(state, { overview, signals, events, scenes: events.filter((e) => e.kind === "scene" && stillIdOf(e)).map(toScene) });
-  renderToday(); renderSignals(); renderWeek(); renderCams(); renderClips(); renderPublicVideo(); renderConnect();
+  renderToday(); renderSignals(); renderWeek(); renderCams(); renderClips(); renderPublicVideo(); renderConnect(); fillIngestDefaults();
+}
+
+async function boot() {
+  applyServiceName();
+  route();
+  renderChips();
+  recordings = await getJson("/api/replays").catch(() => []);
+  renderChips();
+  await loadData();
 }
 boot();
