@@ -40,4 +40,6 @@
 <symbol id="sparkle" viewBox="0 0 18 18"><path d="M9 2.5 10.4 7.6 15.5 9l-5.1 1.4L9 15.5 7.6 10.4 2.5 9l5.1-1.4Z"/></symbol>
 <symbol id="note" viewBox="0 0 18 18"><rect x="3.5" y="2.5" width="11" height="13" rx="2"/><path d="M6.5 6.5h5M6.5 9h5M6.5 11.5h3"/></symbol>
 <symbol id="arrow" viewBox="0 0 18 18"><path d="M3.5 9h11M10.5 5l4 4-4 4"/></symbol>
+<symbol id="check" viewBox="0 0 18 18"><path d="M3.5 9.5 7.5 13.5 14.5 4.5"/></symbol>
+<symbol id="code" viewBox="0 0 18 18"><path d="M6.5 5 2.5 9l4 4M11.5 5l4 4-4 4"/></symbol>
 </svg>

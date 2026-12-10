@@ -120,6 +120,7 @@
             <header class="home-conn-head"><span class="ds-tile ds-tile--run"><svg><use href="/icons.svg#camera"/></svg></span><span class="home-conn-title"><b>집 카메라 5대</b><small>영상에서 그림을 뽑아 Qwen VL 이 글로 적고 색인에 넣습니다</small></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨(데모 데이터)</span></header>
             <p class="home-conn-meta">장면 8 · 프레임 93 · 마지막 장면 12-06(일) 01:40 거실</p>
             <div class="home-cams-mini" id="camRows"></div>
+            <a class="ds-button ds-button--soft home-cam-add" href="#c1"><svg><use href="/icons.svg#plus"/></svg>카메라 추가</a>
             <div class="home-conn-how">
               <span class="ds-label home-conn-ways-label">연결 방법 — 둘 중 하나</span>
               <div class="home-conn-ways">
@@ -200,7 +201,7 @@
     </div>
   </aside>
 
-  <div class="home-onboard" data-for="s1 s2 s3">
+  <div class="home-onboard" data-flow="s" data-for="s1 s2 s3">
     <ol class="home-steps" aria-label="시작 단계">
       <li data-step="s1"><a href="#s1">1 로그인</a></li><li data-step="s2"><a href="#s2">2 가족 초대</a></li><li data-step="s3"><a href="#s3">3 어머니 동의</a></li>
     </ol>
@@ -245,6 +246,84 @@
       <p class="home-ob-text">어머니나 가족 누구든 「기록 연결」에서 하나씩 끌 수 있습니다. 끄면 그 뒤로는 모으지 않고, 지우면 색인에서도 빠집니다.</p>
       <div class="home-ob-actions home-ob-actions--row"><a class="ds-button ds-button--ghost" href="#s2">뒤로</a><a class="ds-button ds-button--solid" href="#8">어머니가 동의하셨어요</a></div>
       <p class="home-ob-foot">동의한 날짜와 누가 받았는지 남겨 둡니다 · 목업</p>
+    </section>
+  </div>
+
+  <div class="home-onboard" data-flow="c" data-for="c1 c2 c3 c4">
+    <ol class="home-steps" aria-label="카메라 추가 단계">
+      <li data-step="c1"><a href="#c1">1 찾기</a></li><li data-step="c2"><a href="#c2">2 자리 이름</a></li><li data-step="c3"><a href="#c3">3 미리보기</a></li><li data-step="c4"><a href="#c4">4 지킬 것</a></li>
+    </ol>
+
+    <section class="home-ob-card" data-for="c1">
+      <p class="home-ob-kicker">카메라 추가 · 「기록 연결」에서</p>
+      <h1 class="home-ob-title">카메라를 어떻게 찾을까요?</h1>
+      <div class="home-cam-ways">
+        <div class="ds-option is-active home-cam-way"><span class="ds-tile ds-tile--run"><svg><use href="/icons.svg#search"/></svg></span><span class="ds-row-text"><span class="ds-row-title">같은 와이파이에서 자동 찾기</span><span class="ds-row-sub">어머니 집 와이파이에 붙은 카메라를 찾습니다</span></span><span class="ds-chip ds-chip--run"><i class="ds-spin"></i>찾는 중</span></div>
+        <div class="ds-rows home-cam-found">
+          <div class="ds-row"><span class="ds-tile"><svg><use href="/icons.svg#camera"/></svg></span><span class="ds-row-text"><span class="ds-row-title">새 카메라 1대</span><span class="ds-row-sub">192.168.0.24 · 아직 이름 없음 (데모)</span></span><a class="ds-button ds-button--solid" href="#c2">이걸로</a></div>
+          <div class="ds-row is-done"><span class="ds-tile"><svg><use href="/icons.svg#camera"/></svg></span><span class="ds-row-text"><span class="ds-row-title">이미 연결된 4대</span><span class="ds-row-sub">부엌 · 현관 · 복도 · 거실</span></span><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결됨</span></div>
+        </div>
+        <div class="ds-option home-cam-way"><span class="ds-tile"><svg><use href="/icons.svg#link"/></svg></span><span class="ds-row-text"><span class="ds-row-title">카메라 앱 계정으로</span><span class="ds-row-sub">집 카메라 앱에 로그인해 목록을 가져옵니다</span></span><span class="ds-chip">준비 중</span></div>
+        <div class="ds-option home-cam-way home-cam-way--field"><span class="ds-tile"><svg><use href="/icons.svg#code"/></svg></span><span class="ds-row-text"><span class="ds-row-title">RTSP 주소 직접 넣기</span><span class="ds-row-sub">카메라 설정 화면에 적힌 주소</span></span>
+          <form class="ds-field" onsubmit="return false"><input placeholder="rtsp://192.168.0.24:554/stream1" aria-label="RTSP 주소"><button class="ds-button ds-button--soft" type="button">다음</button></form></div>
+      </div>
+      <div class="home-ob-actions home-ob-actions--row"><a class="ds-button ds-button--ghost" href="#8">기록 연결로</a><a class="ds-button ds-button--solid" href="#c2">다음 — 자리 이름</a></div>
+      <p class="home-ob-foot">목업 — 실제로 네트워크를 찾지 않습니다</p>
+    </section>
+
+    <section class="home-ob-card" data-for="c2">
+      <h1 class="home-ob-title">이 카메라는 어디에 있나요?</h1>
+      <p class="home-ob-lead">자리 이름이 답과 신호에 그대로 쓰입니다 — 「욕실 앞에서 주저앉음」처럼.</p>
+      <div class="home-cam-pick"><figure class="home-shot home-cam-preview"><img src="/stills/C7.png" alt="욕실 앞 카메라 미리보기 — 장면 C7 12-05 03:10"><span class="home-shot-ai">AI 생성 연출</span></figure>
+        <div class="home-place-chips" role="radiogroup" aria-label="자리 이름">
+          <span class="ds-choice ds-choice--idle">부엌<small>연결됨</small></span>
+          <span class="ds-choice ds-choice--idle">현관<small>연결됨</small></span>
+          <span class="ds-choice ds-choice--idle">복도<small>연결됨</small></span>
+          <span class="ds-choice ds-choice--picked">욕실 앞<svg><use href="/icons.svg#check"/></svg></span>
+          <span class="ds-choice ds-choice--idle">거실<small>연결됨</small></span>
+          <span class="ds-choice home-place-new">+ 직접 입력</span>
+        </div>
+      </div>
+      <p class="home-conn-privacy"><svg><use href="/icons.svg#shield"/></svg>욕실·침실 「안」은 고를 수 없습니다 — 어머니 동의에서 뺀 곳입니다.</p>
+      <div class="home-ob-actions home-ob-actions--row"><a class="ds-button ds-button--ghost" href="#c1">뒤로</a><a class="ds-button ds-button--solid" href="#c3">다음 — 미리보기</a></div>
+    </section>
+
+    <section class="home-ob-card" data-for="c3">
+      <h1 class="home-ob-title">욕실 앞 카메라 — 미리보기</h1>
+      <figure class="home-shot home-cam-preview"><img src="/stills/C7.png" alt="욕실 앞 카메라 미리보기 — 장면 C7 12-05 03:10"><span class="home-shot-ai">AI 생성 연출</span></figure>
+      <div class="home-cam-test"><span class="ds-chip ds-chip--ok"><svg><use href="/icons.svg#check-circle"/></svg>연결 시험 통과(데모)</span><span class="home-conn-hint">영상이 들어오고, 그림 한 장을 뽑아 글로 적어 봤습니다</span></div>
+      <div class="ds-rows home-cam-checks">
+        <div class="ds-row"><span class="ds-tile ds-tile--ok"><svg><use href="/icons.svg#check"/></svg></span><span class="ds-row-text"><span class="ds-row-title">영상 받기</span><span class="ds-row-sub">밤에는 흑백(적외선)으로 들어옵니다</span></span></div>
+        <div class="ds-row"><span class="ds-tile ds-tile--ok"><svg><use href="/icons.svg#check"/></svg></span><span class="ds-row-text"><span class="ds-row-title">그림을 글로 — Qwen VL 시험 한 장</span><span class="ds-row-sub home-cam-caption">「욕실에서 나오던 할머니가 문턱 근처에서 무릎부터 바닥에 주저앉고, 잠시 뒤 문틀을 잡고 천천히 일어나기 시작한다.」</span></span></div>
+      </div>
+      <div class="home-ob-actions home-ob-actions--row"><a class="ds-button ds-button--ghost" href="#c2">뒤로</a><a class="ds-button ds-button--solid" href="#c4">다음 — 지킬 것</a></div>
+      <p class="home-ob-foot">미리보기 그림은 데모 장면 C7(12-05 03:10)이고, 글은 그 장면의 데모 설명입니다</p>
+    </section>
+
+    <section class="home-ob-card home-ob-card--wide" data-for="c4">
+      <h1 class="home-ob-title">지킬 것 — 어머니와 정한 대로</h1>
+      <div class="home-cam-guard">
+        <div class="home-cam-mask-col">
+          <div class="ds-sec-head"><span>가릴 곳 칠하기</span></div>
+          <figure class="home-shot home-cam-preview"><span class="home-cam-mask" aria-label="가린 곳: 욕실 문 안쪽"><span>욕실 문 안쪽 · 가림</span></span><img src="/stills/C7.png" alt="욕실 앞 카메라 미리보기 — 장면 C7 12-05 03:10"><span class="home-shot-ai">AI 생성 연출</span></figure>
+          <div class="ds-seg home-cam-brush"><span class="ds-seg-btn is-on"><span>칠하기</span></span><span class="ds-seg-btn"><span>지우기</span></span></div>
+          <p class="home-conn-hint">칠한 곳은 그림에서 까맣게 지운 뒤 Qwen 에 보내고, 글로도 적지 않습니다</p>
+        </div>
+        <div class="home-cam-rules">
+          <div class="ds-sec-head"><span>모으는 시간</span></div>
+          <div class="ds-seg home-cam-hours"><span class="ds-seg-btn"><span>하루 종일</span></span><span class="ds-seg-btn is-on"><span>밤 22~06 만</span></span><span class="ds-seg-btn"><span>직접 정하기</span></span></div>
+          <div class="home-hours" aria-label="모으는 시간 22시부터 6시까지"><span class="home-hours-bar"></span><span class="home-hours-on"></span><span class="home-hours-on home-hours-on--late"></span>
+            <span class="home-hours-tick home-hours-tick--0">0시</span><span class="home-hours-tick home-hours-tick--6">6</span><span class="home-hours-tick home-hours-tick--12">12</span><span class="home-hours-tick home-hours-tick--18">18</span><span class="home-hours-tick home-hours-tick--22">22</span><span class="home-hours-tick home-hours-tick--24">24</span></div>
+          <div class="ds-sec-head"><span>남기는 것</span></div>
+          <div class="ds-choices">
+            <div class="ds-choice ds-choice--picked"><span>장면은 글로만 남기고 영상은 7일 뒤 지움</span><svg><use href="/icons.svg#check"/></svg></div>
+            <div class="ds-choice ds-choice--idle"><span>영상도 바로 지움 — 장면 그림 없이 글만</span></div>
+          </div>
+          <p class="home-conn-privacy"><svg><use href="/icons.svg#shield"/></svg>언제든 「기록 연결」에서 이 카메라만 끌 수 있습니다</p>
+        </div>
+      </div>
+      <div class="home-ob-actions home-ob-actions--row"><a class="ds-button ds-button--ghost" href="#c3">뒤로</a><a class="ds-button ds-button--solid" href="#8">카메라 추가 끝</a></div>
+      <p class="home-ob-foot">목업 — 가림 · 시간 · 지우기는 화면만 있습니다(준비 중)</p>
     </section>
   </div>
 
