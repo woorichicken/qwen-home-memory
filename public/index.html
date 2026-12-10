@@ -136,6 +136,10 @@
 
   <section id="video">
     <p class="note">서비스가 영상에서 프레임을 뽑고(ffmpeg, 긴 변 768px) Qwen <b>qwen3-vl-plus</b> 가 프레임마다 장면을 글로 적었습니다. 이 글이 AutoRAG 색인에 들어갑니다. ⚠ 은 모델이 넘어짐·주저앉음으로 본 프레임.<br>영상 출처: 한국지능정보사회진흥원 AI Hub 「시니어 이상행동 영상」 샘플(공용 실내 낙상 연출). 집 안 장면 C1~C8 은 영상 대기 중이라 「연출 장면 설명」 글로만 색인했습니다.</p>
+    <div id="homeClipsBlock" hidden>
+      <h3 style="margin:6px 0 8px">집 CCTV 영상 — AI 연출 영상을 2초마다 Qwen VL 이 읽은 글</h3>
+      <div class="frames focus" id="homeClips"></div>
+    </div>
     <div id="homeStillsBlock" hidden>
       <h3 style="margin:6px 0 8px">집 CCTV 장면 — AI 연출 그림을 Qwen VL 이 읽은 글</h3>
       <div class="frames focus" id="homeStills"></div>
@@ -367,7 +371,24 @@ async function loadHomeStills() {
     `<div class="frame ${desc.includes("⚠") ? "warn" : ""}"><img loading="lazy" src="/stills/${id}.png" onerror="this.onerror=null;this.src='/stills/${id}.jpg'"><div><b>${id} · ${day.slice(5)}(${weekday}) ${time} · ${escapeHtml(place.trim())}</b><br>${escapeHtml(desc)}</div></div>`).join("");
 }
 
+const HOME_CLIP_LINE = /^- (\d{4}-\d{2}-\d{2})\((.)\) (\d{2}:\d{2}) · (.+?) CCTV 영상 (C\d+) \[\+(\d+)초\] (.+)$/gm;
+
+async function loadHomeClips() {
+  const response = await fetch("/api/scenes/home-cctv-video");
+  if (!response.ok) return;
+  const clips = new Map();
+  for (const [, day, weekday, time, place, id, offset, desc] of (await response.text()).matchAll(HOME_CLIP_LINE)) {
+    if (!clips.has(id)) clips.set(id, { day, weekday, time, place, lines: [] });
+    clips.get(id).lines.push({ offset, desc });
+  }
+  if (clips.size === 0) return;
+  $("homeClipsBlock").hidden = false;
+  $("homeClips").innerHTML = [...clips].map(([id, c]) =>
+    `<div class="frame ${c.lines.some((l) => l.desc.includes("⚠")) ? "warn" : ""}"><video controls muted playsinline preload="metadata" src="/clips/${id}.mp4" style="width:100%;border-radius:8px"></video><div><b>${id} · ${c.day.slice(5)}(${c.weekday}) ${c.time} · ${escapeHtml(c.place)}</b>${c.lines.map((l) => `<br><span style="font-size:12px">+${l.offset}초 ${escapeHtml(l.desc)}</span>`).join("")}</div></div>`).join("");
+}
+
 loadOverview();
+loadHomeClips();
 loadHomeStills();
 loadSignals().then(loadTimeline);
 loadFrames();

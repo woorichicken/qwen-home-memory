@@ -57,7 +57,8 @@ export function detectSignals(events: HomeEvent[]): Signal[] {
     });
   }
 
-  const falls = events.filter((e) => (e.kind === "scene" || (e.kind === "kakao" && e.who === MOTHER) || e.kind === "visit") && FALL.test(e.text));
+  const isVlFallScene = (e: HomeEvent) => e.kind === "scene" && e.text.includes(VL_FALL_MARK) && FALL.test(e.text);
+  const falls = events.filter((e) => isVlFallScene(e) || (((e.kind === "kakao" && e.who === MOTHER) || e.kind === "visit") && FALL.test(e.text)));
   const dizzy = events.filter((e) => ((e.kind === "kakao" && e.who === MOTHER) || e.kind === "visit") && DIZZY.test(e.text));
   const fallScenes = falls.filter((e) => e.kind === "scene");
   const dizzyBeforeFall = dizzy.filter((d) => fallScenes.some((f) => {
