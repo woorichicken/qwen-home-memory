@@ -9,7 +9,6 @@ const AUTORAG_CONFIG = resolve(".autorag/config.json");
 const AUTORAG_REMOTE = process.env.AUTORAG_REMOTE ?? "";
 const AUTORAG_REMOTE_ROOT = process.env.AUTORAG_REMOTE_ROOT ?? "/home/lightsoft/jobs/qwen-home-memory";
 const REPO_ROOT = resolve(".");
-const STORY_CONTEXT = "(기준: 오늘은 2026-12-08. 가족 기록은 2026-12-01~12-07 한 주이고 「엄마」는 혼자 사시는 어머니. 장면 기록 aihub167-fall 은 엄마 집이 아닌 공용 실내에서 찍은 시험 영상이다.)";
 const KEY = process.env.QWEN_API_KEY ?? "";
 const REDACTED = "[redacted]";
 
@@ -28,11 +27,31 @@ function spawnAutorag(args: string[], useRemote: boolean) {
   });
 }
 
+const WEEK_DAYS = 7;
+const DAY_MS = 86_400_000;
+const HOME_KINDS = new Set(["kakao", "call", "scene", "visit", "doc"]);
+const shiftDay = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+
+type Timeline = { today: string; weekFrom: string; days: string[] };
 let eventsCache: HomeEvent[] | undefined;
+let timeline: Timeline = { today: "", weekFrom: "", days: [] };
+
 async function events(): Promise<HomeEvent[]> {
-  eventsCache ??= await loadEvents();
+  if (!eventsCache) {
+    eventsCache = await loadEvents();
+    const today = eventsCache.filter((e) => HOME_KINDS.has(e.kind)).map((e) => e.day).sort().at(-1) ?? new Date().toISOString().slice(0, 10);
+    const weekFrom = shiftDay(today, 1 - WEEK_DAYS);
+    timeline = { today, weekFrom, days: Array.from({ length: WEEK_DAYS }, (_, i) => shiftDay(weekFrom, i)) };
+  }
   return eventsCache;
 }
+
+export function invalidateEvents() {
+  eventsCache = undefined;
+}
+
+const storyContext = () =>
+  `(기준: 오늘은 ${shiftDay(timeline.today, 1)}. 가족 기록은 ${timeline.weekFrom}~${timeline.today.slice(5)} 한 주이고 「엄마」는 혼자 사시는 어머니. 장면 기록 aihub167-fall 은 엄마 집이 아닌 공용 실내에서 찍은 시험 영상이다.)`;
 
 function sse(event: string, data: unknown): Uint8Array {
   return new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -97,9 +116,10 @@ function playbackStream(recording: Recording): Response {
   return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
 }
 
-function askStream(question: string, request: Request, forceCache: boolean): Response {
+async function askStream(question: string, request: Request, forceCache: boolean): Promise<Response> {
   const startedAt = Date.now();
-  const args = ["search", `${question}\n${STORY_CONTEXT}`, "--json"];
+  await events();
+  const args = ["search", `${question}\n${storyContext()}`, "--json"];
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const cached = Bun.file(cacheFile(question));
@@ -160,7 +180,6 @@ function askStream(question: string, request: Request, forceCache: boolean): Res
   return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
 }
 
-const DEMO_TODAY = "2026-12-07";
 const MED_SLOT = /(아침|저녁)\s?약/;
 const TOOK = /먹었/;
 
@@ -177,22 +196,87 @@ function todayMeds(kakaoToday: HomeEvent[]) {
 }
 const STILL_ID = /\b(C\d+)\b/;
 
-async function countLines(path: string, pattern: RegExp): Promise<number> {
-  return (await Bun.file(path).text()).split("\n").filter((l) => pattern.test(l)).length;
+const STILL_FILE_EXTENSIONS = ["png", "jpg"];
+const LAST_INDEX_FILE = ".autorag/last-index.json";
+const REMOTE_CONFIG_FILE = ".autorag/remote-config.json";
+const AIHUB_FRAME_DIR = "aihub167-fall";
+const HOME_CLIP_LABEL = /(C\d+) 영상 \+(\d+)초/;
+const AIHUB_LABEL = /시험 영상 (\d{2}):(\d{2})/;
+
+async function stillPath(id: string): Promise<string | null> {
+  for (const ext of STILL_FILE_EXTENSIONS) if (await Bun.file(`data/stills/${id}.${ext}`).exists()) return `/stills/${id}.${ext}`;
+  return null;
+}
+
+export async function mediaFor(e: HomeEvent): Promise<{ src: string; warn: boolean; label: string } | null> {
+  const warn = e.text.includes("⚠");
+  if (e.kind === "scene") {
+    const id = STILL_ID.exec(e.who ?? "")?.[1];
+    const src = id ? await stillPath(id) : null;
+    return src && id ? { src, warn, label: id } : null;
+  }
+  const clip = HOME_CLIP_LABEL.exec(e.label ?? "");
+  if (clip) return { src: `/frames/home-${clip[1]}/${clip[2].padStart(4, "0")}.jpg`, warn, label: `${clip[1]} +${clip[2]}초` };
+  const aihub = AIHUB_LABEL.exec(e.label ?? "");
+  if (aihub) return { src: `/frames/${AIHUB_FRAME_DIR}/${String(Number(aihub[1]) * 60 + Number(aihub[2])).padStart(4, "0")}.jpg`, warn, label: `${aihub[1]}:${aihub[2]}` };
+  return null;
+}
+
+async function signalsWithMedia() {
+  return Promise.all(detectSignals(await events()).map(async (signal) => ({
+    ...signal,
+    evidence: await Promise.all(signal.evidence.map(async (e) => ({ ...e, media: await mediaFor(e) }))),
+  })));
+}
+
+async function problemFor(signalId: string) {
+  const signal = (await signalsWithMedia()).find((s) => s.id === signalId);
+  if (!signal) return null;
+  const hit = signal.evidence.find((e) => e.media?.warn) ?? signal.evidence.find((e) => e.media) ?? signal.evidence[0] ?? null;
+  return { id: signal.id, title: signal.title, severity: signal.severity, usual: signal.usual, thisWeek: signal.thisWeek, hit };
+}
+
+async function lastIndexedAt(): Promise<{ at: string; engine: string } | null> {
+  const recorded = Bun.file(LAST_INDEX_FILE);
+  if (await recorded.exists()) return recorded.json();
+  const config = Bun.file(REMOTE_CONFIG_FILE);
+  return (await config.exists()) ? { at: new Date(config.lastModified).toISOString(), engine: AUTORAG_REMOTE || "local" } : null;
+}
+
+function cameras(all: HomeEvent[]) {
+  const byPlace = new Map<string, HomeEvent[]>();
+  for (const e of all.filter((x) => x.kind === "scene")) {
+    const place = (e.who ?? "").split(" · ")[0].replace(/ CCTV$/, "").trim();
+    byPlace.set(place, [...(byPlace.get(place) ?? []), e]);
+  }
+  return [...byPlace].map(([place, scenes]) => ({ place, scenes: scenes.length, lastAt: scenes.at(-1)!.at, stillId: STILL_ID.exec(scenes.at(-1)!.who ?? "")?.[1] ?? null }));
+}
+
+const KAKAO_MESSAGE_LINE = /^\[[^\]]+\] \[(오전|오후)/;
+async function kakaoMessageLines(): Promise<number> {
+  let count = 0;
+  for (const file of new Bun.Glob("*.txt").scanSync("corpus/kakao")) {
+    count += (await Bun.file(`corpus/kakao/${file}`).text()).split("\n").filter((l) => KAKAO_MESSAGE_LINE.test(l)).length;
+  }
+  return count;
 }
 
 async function overview() {
   const all = await events();
   const signals = detectSignals(all);
-  const today = all.filter((e) => e.day === DEMO_TODAY);
+  const today = all.filter((e) => e.day === timeline.today);
   const scenes = all.filter((e) => e.kind === "scene");
   const lastScene = scenes.at(-1);
   const lastCall = all.filter((e) => e.kind === "call").at(-1);
   const docFiles = [...new Bun.Glob("*.md").scanSync("corpus/docs")];
   return {
-    today: DEMO_TODAY,
+    today: timeline.today,
+    week: { from: timeline.weekFrom, to: timeline.today, days: timeline.days },
+    cameras: cameras(all),
+    index: await lastIndexedAt(),
+    sourcesLast: Object.fromEntries(["kakao", "call", "doc", "scene", "visit"].map((kind) => [kind, all.filter((e) => e.kind === kind).at(-1)?.at ?? null])),
     sources: {
-      kakaoLines: await countLines("corpus/kakao/가족방.txt", /^\[[^\]]+\] \[(오전|오후)/),
+      kakaoLines: await kakaoMessageLines(),
       calls: all.filter((e) => e.kind === "call").length,
       docs: docFiles.length,
       scenes: scenes.length,
@@ -210,14 +294,14 @@ async function summarize(range: string): Promise<string> {
   const cached = summaryCache.get(range);
   if (cached) return cached;
   const all = await events();
-  const picked = range === "week" ? all.filter((e) => e.day >= "2026-12-01") : all.filter((e) => e.day === range);
+  const picked = range === "week" ? all.filter((e) => e.day >= timeline.weekFrom && e.day <= timeline.today) : all.filter((e) => e.day === range);
   const lines = picked.map((e) => `${e.at.replace("T", " ")} [${e.kind}${e.who ? `·${e.who}` : ""}] ${e.text} (${e.ref})`);
   const summary = await chat(MODELS.text, [
     {
       role: "system",
       content: "너는 혼자 사시는 어머니를 돌보는 가족을 돕는다. 주어진 기록(카톡·통화·CCTV 장면·요양보호사 일지·진료 문서)만 근거로, 평소와 다른 점 위주로 3~5줄 한국어 요약을 쓴다. 각 줄 끝에 근거 파일:줄을 괄호로 붙인다. 없는 사실은 쓰지 않는다.",
     },
-    { role: "user", content: `${range === "week" ? "한 주(12-01~12-07)" : range} 기록:\n${lines.join("\n")}` },
+    { role: "user", content: `${range === "week" ? `한 주(${timeline.weekFrom.slice(5)}~${timeline.today.slice(5)})` : range} 기록:\n${lines.join("\n")}` },
   ]);
   summaryCache.set(range, summary);
   return summary;
@@ -251,7 +335,12 @@ Bun.serve({
     const callAudio = /^\/calls\/(call-\d{8}-\d{4}\.m4a)$/.exec(url.pathname);
     if (callAudio) return new Response(Bun.file(`data/calls/${callAudio[1]}`), { headers: { "Content-Type": "audio/mp4" } });
     if (url.pathname === "/api/replays") return Response.json(await replays());
-    if (url.pathname === "/api/signals") return Response.json(detectSignals(await events()));
+    if (url.pathname === "/api/signals") return Response.json(await signalsWithMedia());
+    const problem = /^\/api\/signals\/([a-z0-9-]+)\/problem$/.exec(url.pathname);
+    if (problem) {
+      const found = await problemFor(problem[1]);
+      return found ? Response.json(found) : new Response("no such signal", { status: 404 });
+    }
     if (url.pathname === "/api/ask") {
       const question = url.searchParams.get("q")?.trim();
       if (!question) return new Response("q is required", { status: 400 });
