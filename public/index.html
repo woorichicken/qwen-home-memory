@@ -52,6 +52,7 @@
   .day.flag { background: #fff6f3; }
   .ev { font-size: 12px; line-height: 1.4; padding: 5px 0; border-top: 1px dashed #eee; cursor: pointer; }
   .ev .t { color: var(--muted); margin-right: 4px; }
+  .ev.sig { border-left: 3px solid var(--red); padding-left: 5px; background: #fff0ec; }
   .summary { margin: 14px 0; padding: 12px 14px; background: #f3f1ff; border-radius: 12px; font-size: 14px; white-space: pre-wrap; }
   .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
   .frame { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 12px; }
@@ -95,6 +96,7 @@
   <section id="timeline">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <button class="btn" id="weekSummary">Qwen 한 주 요약</button>
+      <label style="font-size:13px"><input type="checkbox" id="allKakao"> 카톡 전체 보기</label>
       <span class="note" style="margin:0">날짜 이름을 누르면 그날 요약 · 기록을 누르면 원문</span>
     </div>
     <div class="legend"><span><span class="kind scene">장면</span>집 CCTV</span><span><span class="kind kakao">카톡</span>가족방</span><span><span class="kind call">통화</span>Qwen 받아쓰기</span><span><span class="kind visit">일지</span>요양보호사</span><span><span class="kind doc">문서</span>진료·약</span></div>
@@ -227,18 +229,31 @@ async function loadSignals() {
   return signals;
 }
 
+let timelineEvents = [];
+let signalRefs = new Set();
+let flaggedDays = new Set();
+
 async function loadTimeline(signals) {
-  const events = await (await fetch("/api/events")).json();
-  const flaggedDays = new Set(signals.flatMap((s) => s.evidence.map((e) => e.day)));
+  timelineEvents = await (await fetch("/api/events")).json();
+  signalRefs = new Set(signals.flatMap((s) => s.evidence.map((e) => e.ref)));
+  flaggedDays = new Set(signals.flatMap((s) => s.evidence.map((e) => e.day)));
+  renderWeek();
+}
+
+function renderWeek() {
+  const showAllKakao = $("allKakao").checked;
   $("week").innerHTML = DAYS.map((day) => {
     const weekday = WEEKDAY[new Date(day + "T12:00").getDay()];
-    const items = events.filter((e) => e.day === day);
-    return `<div class="day ${flaggedDays.has(day) ? "flag" : ""}"><h4><a href="#" data-day="${day}">${day.slice(5)}(${weekday})</a><span class="note" style="margin:0">${items.length}</span></h4>
-      ${items.map((e) => `<div class="ev" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${e.at.slice(11)}</span>${e.who && e.kind !== "kakao" ? "" : `<b>${escapeHtml(e.who ?? "")}</b> `}${escapeHtml(e.text.slice(0, 60))}</div>`).join("")}</div>`;
+    const all = timelineEvents.filter((e) => e.day === day);
+    const items = all.filter((e) => showAllKakao || e.kind !== "kakao" || signalRefs.has(e.ref));
+    const hidden = all.length - items.length;
+    return `<div class="day ${flaggedDays.has(day) ? "flag" : ""}"><h4><a href="#" data-day="${day}">${day.slice(5)}(${weekday})</a><span class="note" style="margin:0">${hidden ? `카톡 ${hidden}줄 접힘` : all.length}</span></h4>
+      ${items.map((e) => `<div class="ev ${signalRefs.has(e.ref) ? "sig" : ""}" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${e.at.slice(11)}</span>${e.kind === "kakao" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : e.kind === "scene" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : ""}${escapeHtml(e.text.slice(0, 80))}</div>`).join("")}</div>`;
   }).join("");
   document.querySelectorAll("#week .ev").forEach((el) => el.onclick = () => { const [p, n] = refParts(el.dataset.ref); showSource("timelineViewer", p, n); });
   document.querySelectorAll("#week a[data-day]").forEach((a) => a.onclick = (e) => { e.preventDefault(); summarize(a.dataset.day); });
 }
+$("allKakao").onchange = renderWeek;
 
 async function summarize(range) {
   const box = $("summary");
