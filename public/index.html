@@ -4,82 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>엄마 집 기억 — 부모님 집 영상·카톡·통화·진료 기록을 한 곳에</title>
-<style>
-  :root {
-    --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e2dc;
-    --red: #d64545; --orange: #e08a1e; --yellow: #c9a40a; --blue: #2f6fd6;
-    --kakao: #f2c200; --call: #7a5af5; --scene: #2a9d8f; --visit: #e76f51; --doc: #457b9d;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Pretendard", sans-serif; background: var(--bg); color: var(--ink); }
-  header { padding: 20px 28px 8px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-  header h1 { margin: 0; font-size: 24px; }
-  header p { margin: 0; color: var(--muted); font-size: 14px; }
-  .badges { display: flex; gap: 6px; margin-left: auto; }
-  .badge { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: #ebe9e3; color: #3a3a3c; }
-  nav { display: flex; gap: 4px; padding: 8px 28px 0; }
-  nav button { border: 0; background: transparent; padding: 10px 16px; font-size: 15px; border-radius: 10px 10px 0 0; cursor: pointer; color: var(--muted); }
-  nav button.on { background: var(--card); color: var(--ink); font-weight: 600; }
-  main { background: var(--card); margin: 0 20px 24px; border-radius: 0 14px 14px 14px; padding: 22px; min-height: 70vh; }
-  section { display: none; } section.on { display: block; }
-  .ask-row { display: flex; gap: 8px; }
-  .ask-row input { flex: 1; font-size: 17px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; }
-  .ask-row button, .btn { font-size: 15px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--ink); color: white; cursor: pointer; }
-  .btn { padding: 9px 14px; font-size: 13px; }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 16px; }
-  .chip { border: 1px solid var(--line); background: #fbfaf8; border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
-  .agent-log { font: 12.5px/1.5 ui-monospace, Menlo, monospace; background: #15171c; color: #c9d1d9; border-radius: 12px; padding: 12px 14px; max-height: 170px; overflow: auto; white-space: pre-wrap; }
-  .agent-log .cmd { color: #7ee787; } .agent-log .done { color: #79c0ff; }
-  .answer-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; margin-top: 16px; }
-  .answer { font-size: 16px; line-height: 1.7; } .answer .tag { font-size: 12px; color: var(--muted); }
-  .cite { display: inline-block; min-width: 20px; text-align: center; font-size: 12px; background: var(--blue); color: white; border-radius: 6px; padding: 0 5px; cursor: pointer; margin: 0 1px; }
-  .sources { display: flex; flex-direction: column; gap: 8px; }
-  .source { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; cursor: pointer; }
-  .source.hl { outline: 2px solid var(--blue); }
-  .source b { font-size: 14px; } .source .loc { color: var(--muted); font-size: 12px; }
-  .kind { display: inline-block; font-size: 11px; color: white; border-radius: 5px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
-  .kind.kakao { background: var(--kakao); color: #3b2f00; } .kind.call { background: var(--call); } .kind.scene { background: var(--scene); } .kind.visit { background: var(--visit); } .kind.doc { background: var(--doc); } .kind.video { background: var(--red); }
-  pre.viewer { white-space: pre-wrap; background: #fbfaf8; border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13px; max-height: 320px; overflow: auto; }
-  pre.viewer mark { background: #fff1a8; }
-  .signals { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
-  .signal { border: 1px solid var(--line); border-left: 6px solid var(--yellow); border-radius: 12px; padding: 14px 16px; }
-  .signal.red { border-left-color: var(--red); } .signal.orange { border-left-color: var(--orange); }
-  .signal h3 { margin: 0 0 6px; font-size: 17px; } .signal .row { font-size: 13.5px; color: #3a3a3c; margin: 3px 0; }
-  .signal ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; } .signal .fix { margin-top: 10px; background: #f1f7f1; border-radius: 10px; padding: 8px 10px; font-size: 13.5px; }
-  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-  .day { border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-height: 420px; }
-  .day h4 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
-  .day.flag { background: #fff6f3; }
-  .ev { font-size: 12px; line-height: 1.4; padding: 5px 0; border-top: 1px dashed #eee; cursor: pointer; }
-  .ev .t { color: var(--muted); margin-right: 4px; }
-  .ev.sig { border-left: 3px solid var(--red); padding-left: 5px; background: #fff0ec; }
-  .summary { margin: 14px 0; padding: 12px 14px; background: #f3f1ff; border-radius: 12px; font-size: 14px; white-space: pre-wrap; }
-  .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-  .frame { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 12px; }
-  .frame img { width: 100%; display: block; }
-  .frames.focus { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } .frame div { padding: 6px 8px; } .frame.warn { outline: 3px solid var(--red); }
-  .note { color: var(--muted); font-size: 13px; margin: 8px 0 14px; }
-  .band { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #1d1d1f; color: #fff; border-radius: 12px; padding: 12px 16px; font-size: 15px; margin-bottom: 16px; }
-  .band b { font-size: 18px; } .band .sep { opacity: .35; } .band .to { margin-left: auto; font-size: 13px; opacity: .8; }
-  .today-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  .card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-  .card h3 { margin: 0 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; }
-  .card .big { font-size: 34px; font-weight: 700; } .card .big.red { color: var(--red); }
-  .card img { width: 100%; border-radius: 10px; display: block; margin-bottom: 8px; }
-  .card ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
-  .med { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px dashed var(--line); font-size: 15px; }
-  .med .ok { color: #2a8a4a; font-weight: 600; } .med .no { color: var(--orange); font-weight: 600; }
-  .drawer { position: fixed; top: 0; right: 0; width: min(520px, 92vw); height: 100vh; background: #fff; box-shadow: -12px 0 30px rgba(0,0,0,.12); transform: translateX(105%); transition: transform .2s; z-index: 10; display: flex; flex-direction: column; }
-  .drawer.open { transform: none; }
-  .drawer header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; }
-  .drawer header b { font-size: 14px; word-break: break-all; } .drawer header button { margin-left: auto; border: 0; background: #eee; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
-  .drawer .body { overflow: auto; padding: 14px 16px; }
-  .drawer img { width: 100%; border-radius: 10px; margin-bottom: 10px; }
-  .drawer pre { white-space: pre-wrap; font-size: 13px; margin: 0; }
-  .drawer pre mark { background: #fff1a8; }
-  .day .thumb { width: 100%; border-radius: 8px; display: block; margin: 4px 0; }
-  .legend { display: flex; gap: 10px; font-size: 12px; margin-bottom: 10px; color: var(--muted); }
-</style>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
 <header>
@@ -111,6 +37,12 @@
       <button id="go">묻기</button>
     </div>
     <div class="chips" id="chips"></div>
+    <ol class="stages" id="stages">
+      <li data-stage="search"><b>1 · 찾기</b><span class="stage-note">카톡·통화·장면·문서를 하이브리드 검색</span><span class="stage-meta"></span></li>
+      <li data-stage="preliminary"><b>2 · 먼저 답</b><span class="stage-note">찾은 근거로 번호 인용 답을 먼저 냄</span><span class="stage-meta"></span></li>
+      <li data-stage="revision"><b>3 · 스스로 고침</b><span class="stage-note">주장마다 근거를 다시 대조해 고침</span><span class="stage-meta"></span></li>
+      <li data-stage="final"><b>4 · 최종 답</b><span class="stage-note">고친 답과 출처 확정</span><span class="stage-meta"></span></li>
+    </ol>
     <div class="agent-log" id="log">AutoRAG 에이전트 호출 기록이 여기에 보입니다.</div>
     <div class="answer-grid">
       <div><div class="answer" id="answer"></div></div>
@@ -135,18 +67,18 @@
   </section>
 
   <section id="video">
-    <p class="note">서비스가 영상에서 프레임을 뽑고(ffmpeg, 긴 변 768px) Qwen <b>qwen3-vl-plus</b> 가 프레임마다 장면을 글로 적었습니다. 이 글이 AutoRAG 색인에 들어갑니다. ⚠ 은 모델이 넘어짐·주저앉음으로 본 프레임.<br>영상 출처: 한국지능정보사회진흥원 AI Hub 「시니어 이상행동 영상」 샘플(공용 실내 낙상 연출). 집 CCTV 장면 C1~C8 과 영상 C1~C3 은 시나리오를 AI 로 만든 <b>연출</b>(실제 촬영 아님)이고, 글은 같은 방식으로 Qwen VL 이 썼습니다.</p>
-    <div id="homeClipsBlock" hidden>
-      <h3 style="margin:6px 0 8px">집 CCTV 영상 — AI 연출 영상을 2초마다 Qwen VL 이 읽은 글</h3>
-      <div class="frames focus" id="homeClips"></div>
-    </div>
+    <p class="note">서비스가 영상에서 프레임을 뽑고(ffmpeg, 긴 변 768px) Qwen <b>qwen3-vl-plus</b> 가 프레임마다 장면을 글로 적었습니다. 이 글이 AutoRAG 색인에 들어갑니다. ⚠ 은 모델이 넘어짐·주저앉음으로 본 프레임.<br>영상 출처: 한국지능정보사회진흥원 AI Hub 「시니어 이상행동 영상」 샘플(공용 실내 낙상 연출). 집 CCTV 장면 C1~C8 과 영상은 시나리오를 AI 로 만든 <b>연출</b>(실제 촬영 아님)이고, 글은 같은 방식으로 Qwen VL 이 썼습니다.</p>
     <div id="homeStillsBlock" hidden>
-      <h3 style="margin:6px 0 8px">집 CCTV 장면 — AI 연출 그림을 Qwen VL 이 읽은 글</h3>
-      <div class="frames focus" id="homeStills"></div>
+      <h3 class="section-title">집 CCTV 장면 C1~C8 — AI 연출 그림을 Qwen VL 이 읽은 글</h3>
+      <div class="frames stills" id="homeStills"></div>
     </div>
-    <h3 style="margin:18px 0 8px">⚠ 시험 영상(AI Hub 167)에서 모델이 넘어짐으로 본 구간</h3>
+    <div id="homeClipsBlock" hidden>
+      <h3 class="section-title">집 CCTV 영상 — AI 연출 영상을 1초마다 Qwen VL 이 읽은 글</h3>
+      <div class="frames clips" id="homeClips"></div>
+    </div>
+    <h3 class="section-title">⚠ 공개 시험 영상(AI Hub 167)에서 모델이 넘어짐으로 본 구간</h3>
     <div class="frames focus" id="fallFrames"></div>
-    <h3 style="margin:18px 0 8px">전체 프레임 기록</h3>
+    <h3 class="section-title">공개 시험 영상 전체 프레임 기록</h3>
     <div class="frames" id="frames"></div>
   </section>
 </main>
@@ -232,13 +164,47 @@ function renderAnswer(text) {
     .replace(/\n/g, "<br>");
 }
 
+const sceneFileLines = {};
+const SCENE_FILES_FOR_THUMBS = ["corpus/scenes/home-cctv.md", "corpus/scenes/home-cctv-video.md", "corpus/scenes/aihub167-fall.md"];
+const MAX_THUMBS = 4;
+SCENE_FILES_FOR_THUMBS.forEach(async (path) => {
+  const response = await fetch(`/api/source?path=${encodeURIComponent(path)}`);
+  if (response.ok) sceneFileLines[path] = (await response.text()).split("\n");
+});
+
+function thumbForLine(path, line) {
+  const still = /장면 (C\d+) —/.exec(line);
+  if (path.endsWith("home-cctv.md") && still) return { src: `/stills/${still[1]}.png`, label: still[1] };
+  const clip = /CCTV 영상 (C\d+) \[\+(\d+)초\]/.exec(line);
+  if (clip) return { src: `/frames/home-${clip[1]}/${clip[2].padStart(4, "0")}.jpg`, label: `${clip[1]} +${clip[2]}초` };
+  const video = /^- \[(\d{2}):(\d{2})\]/.exec(line);
+  if (video) return { src: `/frames/aihub167-fall/${String(Number(video[1]) * 60 + Number(video[2])).padStart(4, "0")}.jpg`, label: `${video[1]}:${video[2]}` };
+  return null;
+}
+
+function citationThumbs(path, locations) {
+  const lines = sceneFileLines[path];
+  if (!lines) return "";
+  const thumbs = [];
+  for (const { lineStart, lineEnd } of locations) {
+    for (let n = lineStart; n <= (lineEnd ?? lineStart) && thumbs.length < MAX_THUMBS * 3; n++) {
+      const line = lines[n - 1] ?? "";
+      const thumb = thumbForLine(path, line);
+      if (thumb) thumbs.push({ ...thumb, warn: line.includes("⚠") });
+    }
+  }
+  const picked = [...thumbs.filter((t) => t.warn), ...thumbs.filter((t) => !t.warn)].slice(0, MAX_THUMBS);
+  if (picked.length === 0) return "";
+  return `<div class="thumbs">${picked.map((t) => `<figure class="${t.warn ? "warn" : ""}"><img loading="lazy" src="${t.src}" onerror="this.parentElement.remove()"><figcaption>${t.warn ? "⚠ " : ""}${escapeHtml(t.label)}</figcaption></figure>`).join("")}</div>`;
+}
+
 function renderSources(results) {
   $("sources").innerHTML = results.map((r) => {
     const path = relPath(r.source ?? "");
     const loc = (r.locations ?? []).map((l) => `${l.lineStart}~${l.lineEnd}행`).join(", ");
     return `<div class="source" data-n="${r.number}" data-path="${escapeHtml(path)}" data-line="${r.locations?.[0]?.lineStart ?? ""}" data-end="${r.locations?.[0]?.lineEnd ?? ""}">
       <span class="cite">${r.number}</span> <span class="kind ${kindOfPath(path)}">${KIND_LABEL[kindOfPath(path)]}</span><b>${escapeHtml(r.title ?? path)}</b>
-      <div class="loc">${escapeHtml(path)}${loc ? " · " + loc : ""}</div><div>${escapeHtml(r.summary ?? "")}</div></div>`;
+      <div class="loc">${escapeHtml(path)}${loc ? " · " + loc : ""}</div><div>${escapeHtml(r.summary ?? "")}</div>${citationThumbs(path, r.locations ?? [])}</div>`;
   }).join("");
   document.querySelectorAll(".source").forEach((el) => el.onclick = () => {
     document.querySelectorAll(".source").forEach((x) => x.classList.toggle("hl", x === el));
@@ -255,6 +221,14 @@ function ask(question) {
   $("sources").innerHTML = ""; $("drawer").classList.remove("open");
   const log = $("log"); log.innerHTML = "";
   const started = Date.now();
+  const stage = (name, state, meta) => {
+    const el = document.querySelector(`#stages [data-stage="${name}"]`);
+    el.className = state;
+    if (meta !== undefined) el.querySelector(".stage-meta").textContent = meta;
+  };
+  let revisions = 0;
+  ["search", "preliminary", "revision", "final"].forEach((n) => stage(n, "", ""));
+  stage("search", "active", "시작");
   let progressLine;
   const append = (html, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
   const source = new EventSource(`/api/ask?q=${encodeURIComponent(question)}`);
@@ -264,12 +238,16 @@ function ask(question) {
     const d = JSON.parse(e.data);
     const seconds = Math.round((Date.now() - started) / 1000);
     if (d.type === "progress") {
+      stage("search", document.querySelector('#stages [data-stage="preliminary"]').className ? "done" : "active", `${seconds}초 · ${d.text.slice(0, 28)}`);
       if (!progressLine || !d.text.startsWith(progressLine.dataset.text ?? "\u0000")) progressLine = append("");
       progressLine.dataset.text = d.text;
       progressLine.textContent = `[${seconds}s] ${d.text}`;
       return;
     }
     progressLine = undefined;
+    if (d.type === "preliminary") { stage("search", "done"); stage("preliminary", "done", `${seconds}초`); stage("revision", "active", "근거 대조 중"); }
+    if (d.type === "revision") { revisions += 1; stage("search", "done"); stage("revision", "active", `${revisions}건 고침 · ${seconds}초`); }
+    if (!d.type && d.answer) { stage("search", "done"); stage("preliminary", "done"); stage("revision", "done", revisions ? `${revisions}건 고침` : "고칠 것 없음"); stage("final", "done", `${seconds}초`); }
     const label = d.type === "revision" ? `revision(${d.revision?.op}) — ${d.revision?.reason ?? ""}` : d.type === "preliminary" ? "preliminary answer" : d.answer ? "final answer" : (d.type ?? "event");
     append(`[${seconds}s] ${escapeHtml(label)}`, "done");
     const response = d.response ?? d;
@@ -281,6 +259,7 @@ function ask(question) {
   });
   source.addEventListener("done", (e) => {
     const d = JSON.parse(e.data);
+    if (d.exitCode !== 0) stage("final", "failed", `exit ${d.exitCode}`);
     append(`exit ${d.exitCode} · ${d.seconds}s${d.stderr?.length ? " · " + escapeHtml(d.stderr.join(" | ")) : ""}`, "done");
     const tag = document.querySelector("#answer .tag");
     if (tag && d.exitCode === 0) tag.textContent = `최종 답 · ${d.seconds}초`;
@@ -372,6 +351,7 @@ async function loadHomeStills() {
     `<div class="frame ${desc.includes("⚠") ? "warn" : ""}"><img loading="lazy" src="/stills/${id}.png" onerror="this.onerror=null;this.src='/stills/${id}.jpg'"><div><b>${id} · ${day.slice(5)}(${weekday}) ${time} · ${escapeHtml(place.trim())}</b><br>${escapeHtml(desc)}</div></div>`).join("");
 }
 
+const SHOWN_CLIPS = ["C3", "C7"];
 const HOME_CLIP_LINE = /^- (\d{4}-\d{2}-\d{2})\((.)\) (\d{2}:\d{2}) · (.+?) CCTV 영상 (C\d+) \[\+(\d+)초\] (.+)$/gm;
 
 async function loadHomeClips() {
@@ -382,10 +362,11 @@ async function loadHomeClips() {
     if (!clips.has(id)) clips.set(id, { day, weekday, time, place, lines: [] });
     clips.get(id).lines.push({ offset, desc });
   }
-  if (clips.size === 0) return;
+  const shown = [...clips].filter(([id]) => SHOWN_CLIPS.includes(id));
+  if (shown.length === 0) return;
   $("homeClipsBlock").hidden = false;
-  $("homeClips").innerHTML = [...clips].map(([id, c]) =>
-    `<div class="frame ${c.lines.some((l) => l.desc.includes("⚠")) ? "warn" : ""}"><video controls muted playsinline preload="metadata" src="/clips/${id}.mp4" style="width:100%;border-radius:8px"></video><div><b>${id} · ${c.day.slice(5)}(${c.weekday}) ${c.time} · ${escapeHtml(c.place)}</b>${c.lines.map((l) => `<br><span style="font-size:12px">+${l.offset}초 ${escapeHtml(l.desc)}</span>`).join("")}</div></div>`).join("");
+  $("homeClips").innerHTML = shown.map(([id, c]) =>
+    `<div class="frame ${c.lines.some((l) => l.desc.includes("⚠")) ? "warn" : ""}"><video controls muted playsinline preload="metadata" src="/clips/${id}.mp4"></video><div><b>${id} · ${c.day.slice(5)}(${c.weekday}) ${c.time} · ${escapeHtml(c.place)}</b><ol class="clip-lines">${c.lines.map((l) => `<li class="${l.desc.includes("⚠") ? "warn" : ""}"><span class="t">+${l.offset}초</span>${escapeHtml(l.desc)}</li>`).join("")}</ol></div></div>`).join("");
 }
 
 loadOverview();

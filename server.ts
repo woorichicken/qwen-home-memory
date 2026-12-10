@@ -192,6 +192,8 @@ Bun.serve({
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/") return new Response(Bun.file("public/index.html"));
+    const stylesheet = /^\/(tokens|app)\.css$/.exec(url.pathname);
+    if (stylesheet) return new Response(Bun.file(`public/${stylesheet[1]}.css`), { headers: { "Content-Type": "text/css; charset=utf-8" } });
     if (url.pathname === "/api/events") return Response.json(await events());
     if (url.pathname === "/api/overview") return Response.json(await overview());
     const callAudio = /^\/calls\/(call-\d{8}-\d{4}\.m4a)$/.exec(url.pathname);
@@ -224,7 +226,7 @@ Bun.serve({
       const file = Bun.file(`data/stills/${still[1]}`);
       return (await file.exists()) ? new Response(file) : new Response("not found", { status: 404 });
     }
-    const frame = /^\/frames\/([a-z0-9-]+)\/(\d{4})\.jpg$/.exec(url.pathname);
+    const frame = /^\/frames\/([A-Za-z0-9-]+)\/(\d{4})\.jpg$/.exec(url.pathname);
     if (frame) {
       const file = Bun.file(`media/frames/${frame[1]}/${frame[2]}.jpg`);
       return (await file.exists()) ? new Response(file) : new Response("not found", { status: 404 });

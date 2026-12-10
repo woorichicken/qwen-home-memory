@@ -1,0 +1,22 @@
+/* 겉모습 토큰 — 색·글꼴·모서리·간격은 이 파일 하나에서만 바꾼다 */
+:root {
+  --font-sans: -apple-system, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+  --font-size-base: 15px;
+  --font-size-small: 13px;
+  --font-size-tiny: 12px;
+  --font-size-title: 24px;
+
+  --bg: #f6f5f2; --card: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e2dc;
+  --surface-soft: #fbfaf8; --surface-chip: #ebe9e3; --ink-soft: #3a3a3c;
+  --red: #d64545; --orange: #e08a1e; --yellow: #c9a40a; --blue: #2f6fd6; --green: #2a8a4a;
+  --red-soft: #fff0ec; --red-softer: #fff6f3; --green-soft: #f1f7f1; --violet-soft: #f3f1ff; --highlight: #fff1a8;
+  --kakao: #f2c200; --kakao-ink: #3b2f00; --call: #7a5af5; --scene: #2a9d8f; --visit: #e76f51; --doc: #457b9d;
+  --console-bg: #15171c; --console-ink: #c9d1d9; --console-cmd: #7ee787; --console-done: #79c0ff;
+  --band-bg: #1d1d1f; --band-ink: #ffffff;
+  --stage-idle: #ecebe6; --stage-active: #2f6fd6; --stage-done: #2a8a4a;
+
+  --radius-s: 6px; --radius-m: 10px; --radius-l: 14px; --radius-pill: 999px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 22px; --space-6: 28px;
+  --shadow-drawer: -12px 0 30px rgba(0, 0, 0, .12);
+}
