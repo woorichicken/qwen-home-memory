@@ -73,6 +73,8 @@
         <details class="ds-card app-mm" open>
           <summary><b>영상·그림 자체로 찾기</b> — AutoRAG native-multimodal(<code>google/embeddinggemma-2</code>) · 스파크 GPU <span class="ds-chip">12-10 14:05 스파크 GPU 시험 결과 · 지금 이 질문을 보낸 것 아님</span></summary>
           <p class="home-note">글로 바꾸지 않은 영상·그림 9개(AI Hub 167 낙상 100초 클립 · 집 CCTV 연출 영상 C1·C2 · 그림 6장)를 AutoRAG 가 직접 임베딩해 색인(103초 · GPU 93~96%) → <code>autorag lite retrieve</code> 한 번 8~9초. 영상은 30초 구간으로 찾습니다.</p>
+          <form class="home-vs-form" id="vsForm"><input class="home-ingest-input home-vs-input" name="q" placeholder="찾을 장면을 글로 — 예) 어르신이 넘어진 장면" aria-label="영상·그림에서 찾을 장면"><button class="ds-button ds-button--solid" type="submit">영상에서 찾기</button></form>
+          <div class="home-vs" id="vsLive" hidden></div>
           <div class="app-mm-rows" id="mmRows"></div>
         </details>
       </section>

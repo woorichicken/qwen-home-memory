@@ -624,6 +624,29 @@ document.addEventListener("change", (e) => {
   if (form?.dataset.ingest === "kakao") submitIngest(form);
 });
 
+function visualSearchView(r) {
+  const card = (x) => `<figure class="home-vs-card">${x.preview ? `<img loading="lazy" src="${x.preview}" alt="" onerror="this.remove()">` : ""}<figcaption><b>${x.rank}위 · ${esc(x.file)}</b><small>${x.range ? `구간 ${esc(x.range)}` : "그림"} · 점수 ${Math.round(x.score * 100)}</small></figcaption></figure>`;
+  return `<p class="home-note">「${esc(r.query)}」 · ${esc(r.engine)} · ${r.seconds}초</p><div class="home-vs-grid">${r.results.map(card).join("")}</div>`;
+}
+
+async function visualSearch(q) {
+  const out = $("vsLive");
+  out.hidden = false;
+  out.innerHTML = '<p class="home-note"><i class="ds-spin"></i> 영상·그림 색인에서 찾는 중 — 한 번에 6초쯤</p>';
+  const response = await fetch(`/api/visual-search?q=${encodeURIComponent(q)}`).catch(() => null);
+  const body = await response?.json().catch(() => null) ?? {};
+  if (response?.status === 403) out.innerHTML = '<p class="home-note">이 서버에서는 영상 직접 찾기가 꺼져 있습니다 — 아래는 저장해 둔 시험 결과입니다.</p>';
+  else if (!response?.ok) out.innerHTML = `<p class="home-ingest-err">${icon("alert")}${esc(body.error ?? "찾지 못했습니다")}</p>`;
+  else out.innerHTML = visualSearchView(body);
+}
+
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "vsForm") return;
+  e.preventDefault();
+  const q = new FormData(e.target).get("q")?.trim();
+  if (q) visualSearch(q);
+});
+
 async function loadData() {
   const [overview, signals, events] = await Promise.all([getJson("/api/overview"), getJson("/api/signals"), getJson("/api/events")]);
   await Promise.all(SCENE_FILES_FOR_THUMBS.map(async (path) => {
