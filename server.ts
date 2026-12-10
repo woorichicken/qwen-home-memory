@@ -56,6 +56,55 @@ const INGEST_KINDS = new Set<IngestKind>(["kakao", "call", "doc", "frame"]);
 const INGEST_MAX_BYTES = 40 * 1024 * 1024;
 
 const INGEST_ENABLED = process.env.INGEST === "1";
+const VISUAL_SEARCH_ENABLED = process.env.VISUAL_SEARCH === "1";
+const VISUAL_SEARCH_SCRIPT = process.env.VISUAL_SEARCH_SCRIPT ?? "/home/lightsoft/jobs/qhm-ingest-test/vs.sh";
+const VISUAL_SEARCH_ENGINE = "AutoRAG native-multimodal(google/embeddinggemma-2) · 스파크 GPU";
+const VISUAL_RANGE = /(\d+):(\d{2})–(\d+):(\d{2})/;
+const AIHUB_CLIP = /^aihub167-fall-(\d+)-\d+\.mp4$/;
+const HOME_CLIP_FILE = /^(C\d+)\.mp4$/;
+const STILL_FILE = /^C\d+\.(png|jpg)$/;
+const MULTIMODAL_TEST_IMAGES = new Set(["bathroom-ir.jpg", "kitchen-day.jpg"]);
+
+type VisualHit = { rank: number; file: string; kind: "video" | "image"; startSec: number | null; endSec: number | null; range: string | null; score: number; preview: string | null };
+
+function visualPreview(file: string, startSec: number | null): string | null {
+  const aihub = AIHUB_CLIP.exec(file);
+  if (aihub) return `/frames/aihub167-fall/${String(Number(aihub[1]) + (startSec ?? 0)).padStart(4, "0")}.jpg`;
+  const home = HOME_CLIP_FILE.exec(file);
+  if (home) return `/frames/home-${home[1]}/${String(startSec ?? 0).padStart(4, "0")}.jpg`;
+  if (STILL_FILE.test(file)) return `/stills/${file}`;
+  if (MULTIMODAL_TEST_IMAGES.has(file)) return `/mm/${file}`;
+  return null;
+}
+
+async function visualSearch(query: string): Promise<{ query: string; engine: string; seconds: number; results: VisualHit[] }> {
+  const startedAt = performance.now();
+  const child = Bun.spawn(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", AUTORAG_REMOTE, VISUAL_SEARCH_SCRIPT], {
+    stdin: new TextEncoder().encode(`${query}\0`),
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [stdout, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+  if (code !== 0) throw new Error(`visual search exit ${code}`);
+  const parsed = JSON.parse(stdout) as { results: { number: number; score: number; content: string; metadata: { virtualPath: string; mirrorKind?: string; startSec?: number } }[] };
+  const results = parsed.results.map((r): VisualHit => {
+    const file = r.metadata.virtualPath.replace(/^\/corpus\//, "");
+    const range = VISUAL_RANGE.exec(r.content);
+    const startSec = range ? Number(range[1]) * 60 + Number(range[2]) : r.metadata.startSec ?? null;
+    const endSec = range ? Number(range[3]) * 60 + Number(range[4]) : null;
+    return {
+      rank: r.number,
+      file,
+      kind: r.metadata.mirrorKind === "image" ? "image" : "video",
+      startSec,
+      endSec,
+      range: range ? `${range[1]}:${range[2]}–${range[3]}:${range[4]}` : null,
+      score: Math.round(r.score * 1000) / 1000,
+      preview: visualPreview(file, startSec),
+    };
+  });
+  return { query, engine: VISUAL_SEARCH_ENGINE, seconds: Math.round((performance.now() - startedAt) / 100) / 10, results };
+}
 
 async function ingestRequest(request: Request): Promise<Response> {
   if (!INGEST_ENABLED) return Response.json({ error: "이 서버는 시연 색인을 지키려고 새 기록 넣기를 꺼 두었습니다 (INGEST=1 로 켬)" }, { status: 403 });
@@ -356,6 +405,12 @@ Bun.serve({
     if (logo) {
       const file = Bun.file(`public/assets/logos/${logo[1]}`);
       return (await file.exists()) ? new Response(file, { headers: { "Content-Type": "image/svg+xml" } }) : new Response("not found", { status: 404 });
+    }
+    if (url.pathname === "/api/visual-search") {
+      if (!VISUAL_SEARCH_ENABLED) return Response.json({ error: "영상 직접 검색은 이 서버에서 꺼져 있습니다 (VISUAL_SEARCH=1 로 켬)" }, { status: 403 });
+      const query = (url.searchParams.get("q") ?? "").trim();
+      if (!query) return Response.json({ error: "q 가 필요합니다" }, { status: 400 });
+      return visualSearch(query).then((r) => Response.json(r), (e) => Response.json({ error: redact(String(e)) }, { status: 502 }));
     }
     if (url.pathname === "/api/ingest" && request.method === "POST") return ingestRequest(request);
     if (url.pathname === "/api/ingest") return Response.json(listJobs());
