@@ -276,7 +276,7 @@
 .home-cam-mask-col, .home-cam-rules { display: flex; flex-direction: column; gap: var(--space-2-5); }
 .home-cam-guard .ds-sec-head { margin: 0; }
 
-.home-cam-mask { position: absolute; left: 37%; top: 22%; width: 17%; height: 65%; border-radius: var(--radius-tile); background: repeating-linear-gradient(135deg, var(--color-ink) 0 var(--space-1-5), var(--color-ink-2) var(--space-1-5) var(--space-3)); box-shadow: 0 0 0 var(--space-0-5) var(--color-danger); display: flex; align-items: flex-end; justify-content: center; padding: var(--space-1); z-index: 1; }
+.home-cam-mask { position: absolute; left: 38.5%; top: 24%; width: 13.5%; height: 34%; border-radius: var(--radius-tile); background: repeating-linear-gradient(135deg, var(--color-ink) 0 var(--space-1-5), var(--color-ink-2) var(--space-1-5) var(--space-3)); box-shadow: 0 0 0 var(--space-0-5) var(--color-danger); display: flex; align-items: flex-end; justify-content: center; padding: var(--space-1); z-index: 1; }
 .home-cam-mask span { padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-pill); background: var(--color-danger); color: var(--color-on-color); font-size: var(--text-caption); line-height: var(--leading-caption); white-space: nowrap; }
 .home-cam-brush, .home-cam-hours { margin: 0; }
 .home-hours { position: relative; height: calc(var(--size-hit) * 0.9); }
@@ -290,3 +290,5 @@
 .home-hours-tick--18 { left: 75%; }
 .home-hours-tick--22 { left: 91.6%; }
 .home-hours-tick--24 { left: auto; right: 0; transform: none; }
+.home-cam-sill { position: absolute; left: 38.5%; top: 88%; padding: var(--space-0-5) var(--space-1-5); border-radius: var(--radius-pill); background: var(--color-success); color: var(--color-on-color); font-size: var(--text-caption); line-height: var(--leading-caption); white-space: nowrap; z-index: 1; }
+.home-cam-mask-note { font-weight: var(--weight-medium); }
