@@ -154,7 +154,30 @@ async function videoSceneEvents(): Promise<HomeEvent[]> {
   return events;
 }
 
+const HOME_CLIP_FILE = `${CORPUS}/scenes/home-cctv-video.md`;
+const HOME_CLIP_LINE = /^- (\d{4}-\d{2}-\d{2})\(.\) (\d{2}):(\d{2}) · (.+?) CCTV 영상 (C\d+) \[\+(\d+)초\] (.+)$/;
+
+async function homeClipEvents(): Promise<HomeEvent[]> {
+  if (!(await Bun.file(HOME_CLIP_FILE).exists())) return [];
+  const events: HomeEvent[] = [];
+  (await readLines(HOME_CLIP_FILE)).forEach((line, index) => {
+    const clip = HOME_CLIP_LINE.exec(line);
+    if (!clip) return;
+    const [, day, hour, minute, place, id, offset, text] = clip;
+    events.push({
+      at: `${day}T${hour}:${minute}:${offset.padStart(2, "0")}`,
+      day,
+      kind: "video",
+      who: `${place} · 집 CCTV 연출 영상 ${id} · Qwen VL`,
+      text,
+      ref: `${HOME_CLIP_FILE}:${index + 1}`,
+      label: `${id} 영상 +${offset}초`,
+    });
+  });
+  return events;
+}
+
 export async function loadEvents(): Promise<HomeEvent[]> {
-  const groups = await Promise.all([kakaoEvents(), callEvents(), sceneEvents(), visitEvents(), docEvents(), videoSceneEvents()]);
+  const groups = await Promise.all([kakaoEvents(), callEvents(), sceneEvents(), visitEvents(), docEvents(), videoSceneEvents(), homeClipEvents()]);
   return groups.flat().sort((a, b) => a.at.localeCompare(b.at));
 }

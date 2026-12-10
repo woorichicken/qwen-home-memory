@@ -8,7 +8,7 @@ const OUTPUT_FILE = "corpus/scenes/home-cctv-video.md";
 const CLIP_NAME = /^(C\d+)\.mp4$/;
 const SCENE_ROW = /^\| (C\d+) \| (\d{2})-(\d{2})\((.)\) (\d{2}:\d{2}) \| ([^|]+) \|/;
 const STORY_YEAR = "2026";
-const FRAME_EVERY_SECONDS = 2;
+const FRAME_EVERY_SECONDS = 1;
 const FRAME_LONG_EDGE = 768;
 
 const SYSTEM_PROMPT = [

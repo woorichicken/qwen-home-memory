@@ -162,7 +162,7 @@ const SAMPLE_QUESTIONS = [
   "왜 엄마는 밤에 깜깜한 복도로 다녀?",
   "어르신이 넘어진 장면 영상 몇 초야?",
 ];
-const KIND_LABEL = { kakao: "카톡", call: "통화", scene: "집 CCTV(연출)", visit: "일지", doc: "문서", video: "실제 영상" };
+const KIND_LABEL = { kakao: "카톡", call: "통화", scene: "집 CCTV(연출)", visit: "일지", doc: "문서", video: "영상 프레임" };
 const DAYS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"];
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -323,7 +323,7 @@ function renderWeek() {
   $("week").innerHTML = DAYS.map((day) => {
     const weekday = WEEKDAY[new Date(day + "T12:00").getDay()];
     const all = timelineEvents.filter((e) => e.day === day);
-    const items = all.filter((e) => showAllKakao || e.kind !== "kakao" || signalRefs.has(e.ref));
+    const items = all.filter((e) => (showAllKakao || e.kind !== "kakao" || signalRefs.has(e.ref)) && (e.kind !== "video" || signalRefs.has(e.ref)));
     const hidden = all.length - items.length;
     return `<div class="day ${flaggedDays.has(day) ? "flag" : ""}"><h4><a href="#" data-day="${day}">${day.slice(5)}(${weekday})</a><span class="note" style="margin:0">${hidden ? `카톡 ${hidden}줄 접힘` : all.length}</span></h4>
       ${items.map((e) => `<div class="ev ${signalRefs.has(e.ref) ? "sig" : ""}" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${e.at.slice(11)}</span>${e.kind === "kakao" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : e.kind === "scene" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : ""}${escapeHtml(e.text.slice(0, 80))}${e.kind === "scene" && e.ref.includes("home-cctv.md") ? `<img class="thumb" loading="lazy" src="/stills/${(/\b(C\d+)\b/.exec(e.who ?? "") ?? [])[1]}.png" onerror="this.remove()">` : ""}</div>`).join("")}</div>`;

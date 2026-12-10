@@ -133,16 +133,31 @@ export function detectSignals(events: HomeEvent[]): Signal[] {
     });
   }
 
+  const isHomeClip = (e: HomeEvent) => e.ref.includes("home-cctv-video.md");
   const videoFalls = events.filter((e) => e.kind === "video" && e.text.includes(VL_FALL_MARK));
-  if (videoFalls.length > 0) {
+  const publicVideoFalls = videoFalls.filter((e) => !isHomeClip(e));
+  const homeVideoFalls = videoFalls.filter((e) => isHomeClip(e) && FALL.test(e.text));
+  if (publicVideoFalls.length > 0) {
     signals.unshift({
       id: "video-fall",
       severity: "red",
-      title: "실제 영상에서 넘어짐 감지 (Qwen VL)",
+      title: "공개 영상(AI Hub)에서 넘어짐 감지 (Qwen VL)",
       usual: "앉아 있거나 걷는 장면",
-      thisWeek: `${videoFalls[0].label} 부터 ${videoFalls.length}프레임`,
-      evidence: videoFalls,
+      thisWeek: `${publicVideoFalls[0].label} 부터 ${publicVideoFalls.length}프레임`,
+      evidence: publicVideoFalls,
       homeFixes: ["넘어짐 프레임이 나오면 가족에게 바로 알림(백로그)", "자주 다니는 길 바닥에 미끄럼 방지 매트"],
+    });
+  }
+  if (homeVideoFalls.length > 0) {
+    const first = homeVideoFalls[0];
+    signals.unshift({
+      id: "home-video-fall",
+      severity: "red",
+      title: "집 CCTV 영상에서 주저앉음 감지 (Qwen VL)",
+      usual: "밤에 화장실을 다녀와 바로 방으로 들어감",
+      thisWeek: `${first.day.slice(5)} ${first.at.slice(11, 16)} ${first.label} 부터 ${homeVideoFalls.length}프레임`,
+      evidence: homeVideoFalls,
+      homeFixes: ["욕실 앞 바닥에 손잡이·미끄럼 방지 매트", "밤에 움직임 감지 센서등", "주저앉은 프레임이 나오면 가족에게 바로 알림(백로그)"],
     });
   }
 
