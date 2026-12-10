@@ -124,7 +124,7 @@ async function processKakao(bytes: Uint8Array): Promise<{ file: string; snippet:
   return { file, snippet: longest };
 }
 
-async function processCall(bytes: Uint8Array, at: string, party: string): Promise<{ file: string; snippet: string }> {
+async function processCall(bytes: Uint8Array, at: string, party: string): Promise<{ file: string; snippet: string; marker: string }> {
   const when = AT_FIELD.exec(at);
   if (!when) throw new Error("통화 시각(at)이 필요합니다 — 예: 2026-12-08T19:30");
   const [, y, m, d, hh, mm] = when;
@@ -132,7 +132,10 @@ async function processCall(bytes: Uint8Array, at: string, party: string): Promis
   const audioFile = `data/calls/${name}.m4a`;
   const transcriptFile = `corpus/calls/${name}.md`;
   if (await Bun.file(transcriptFile).exists()) throw new Error(`같은 시각의 통화가 이미 있습니다: ${name}`);
-  const toM4a = await run(["ffmpeg", "-v", "error", "-y", "-i", "pipe:0", "-c:a", "aac", "-b:a", "64k", audioFile], bytes);
+  const uploadFile = `${audioFile}.upload`;
+  await Bun.write(uploadFile, bytes);
+  const toM4a = await run(["ffmpeg", "-v", "error", "-y", "-i", uploadFile, "-c:a", "aac", "-b:a", "64k", audioFile]);
+  await rm(uploadFile, { force: true });
   if (toM4a.code !== 0) throw new Error(`음성 변환 실패: ${toM4a.stderr.slice(0, 200)}`);
   const transcript = await transcribe(audioFile).catch(async (error) => {
     await rm(audioFile, { force: true });
@@ -154,7 +157,7 @@ async function processCall(bytes: Uint8Array, at: string, party: string): Promis
     transcript.trim(),
     "",
   ].join("\n"));
-  return { file: transcriptFile, snippet: transcript.trim().slice(0, 40) };
+  return { file: transcriptFile, snippet: transcript.trim().slice(0, 40), marker: `${y}-${m}-${d} ${hh}:${mm}` };
 }
 
 async function transcribe(audioFile: string): Promise<string> {
@@ -266,8 +269,11 @@ async function refreshIndex(deps: IngestDeps, setDetail: (d: string) => void): P
 
 type RetrieveResult = { source: string; content?: string };
 
+const VERIFY_TOP_K = 5;
+const VERIFY_TOP_K_MARKED = 10;
+
 async function findInIndex(deps: IngestDeps, file: string, snippet: string, engine: string, marker?: string): Promise<boolean> {
-  const args = ["lite", "retrieve", snippet, "--top-k", "5", "--json"];
+  const args = ["lite", "retrieve", marker ? `${marker} ${snippet}` : snippet, "--top-k", String(marker ? VERIFY_TOP_K_MARKED : VERIFY_TOP_K), "--json"];
   const result = engine === "local"
     ? await run([deps.autoragBin, "--config", deps.autoragConfig, ...args])
     : await run(["ssh", "-o", "BatchMode=yes", deps.remote, `${deps.remoteRoot}/ar.sh`], new TextEncoder().encode(args.map((a) => `${a}\0`).join("")));
