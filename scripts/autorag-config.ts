@@ -1,9 +1,10 @@
 import { mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 
-export const AUTORAG_DIR = resolve(".autorag");
-export const AUTORAG_CONFIG = `${AUTORAG_DIR}/config.json`;
-const CORPUS_DIR = resolve("corpus");
+const ROOT = process.env.AUTORAG_ROOT ?? resolve(".");
+export const AUTORAG_DIR = `${ROOT}/.autorag`;
+const OUTPUT_FILE = process.env.AUTORAG_CONFIG_OUT ?? `${resolve(".autorag")}/config.json`;
+const CORPUS_DIR = `${ROOT}/corpus`;
 const QWEN_CHAT_MODEL = process.env.AUTORAG_QWEN_MODEL ?? "qwen3.8-flash";
 const EMBEDDING_DIMENSION = 1024;
 
@@ -38,6 +39,6 @@ const config = {
   permissionMode: "readonly",
 };
 
-await mkdir(AUTORAG_DIR, { recursive: true });
-await Bun.write(AUTORAG_CONFIG, JSON.stringify(config, null, 2));
-console.log(`wrote ${AUTORAG_CONFIG} (model ${QWEN_CHAT_MODEL}, corpus ${CORPUS_DIR})`);
+await mkdir(resolve(OUTPUT_FILE, ".."), { recursive: true });
+await Bun.write(OUTPUT_FILE, JSON.stringify(config, null, 2));
+console.log(`wrote ${OUTPUT_FILE} (model ${QWEN_CHAT_MODEL}, corpus ${CORPUS_DIR})`);
