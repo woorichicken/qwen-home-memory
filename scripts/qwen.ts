@@ -9,7 +9,7 @@ export const MODELS = {
 
 function requireEnv(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(`${name} is missing — run `source scripts/keys.zsh` first`);
+  if (!value) throw new Error(`${name} is missing — run "source scripts/keys.zsh" first`);
   return value;
 }
 
