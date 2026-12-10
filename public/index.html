@@ -189,7 +189,7 @@ function ask(question) {
   const append = (html, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
   const source = new EventSource(`/api/ask?q=${encodeURIComponent(question)}`);
   currentAsk = source;
-  source.addEventListener("start", (e) => { const d = JSON.parse(e.data); append(`$ ${escapeHtml(d.command)}   # model: qwen/${escapeHtml(d.model)}`, "cmd"); });
+  source.addEventListener("start", (e) => { const d = JSON.parse(e.data); append(`$ ${escapeHtml(d.command)}   # engine: ${escapeHtml(d.host)} · model: qwen/${escapeHtml(d.model)}`, "cmd"); });
   source.addEventListener("agent", (e) => {
     const d = JSON.parse(e.data);
     const seconds = Math.round((Date.now() - started) / 1000);

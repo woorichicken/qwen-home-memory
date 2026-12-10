@@ -6,12 +6,27 @@ import { loadEvents, type HomeEvent } from "./server/sources";
 const PORT = Number(process.env.PORT ?? 4310);
 const AUTORAG_BIN = process.env.AUTORAG_BIN ?? `${process.env.HOME}/.bun/bin/autorag`;
 const AUTORAG_CONFIG = resolve(".autorag/config.json");
+const AUTORAG_REMOTE = process.env.AUTORAG_REMOTE ?? "";
+const AUTORAG_REMOTE_ROOT = process.env.AUTORAG_REMOTE_ROOT ?? "/home/lightsoft/jobs/qwen-home-memory";
 const REPO_ROOT = resolve(".");
 const STORY_CONTEXT = "(기준: 오늘은 2026-12-08. 가족 기록은 2026-12-01~12-07 한 주이고 「엄마」는 혼자 사시는 어머니. 장면 기록 aihub167-fall 은 엄마 집이 아닌 공용 실내에서 찍은 시험 영상이다.)";
 const KEY = process.env.QWEN_API_KEY ?? "";
 const REDACTED = "[redacted]";
 
-const redact = (text: string) => (KEY ? text.split(KEY).join(REDACTED) : text).split(REPO_ROOT + "/").join("");
+const redact = (text: string) =>
+  (KEY ? text.split(KEY).join(REDACTED) : text).split(REPO_ROOT + "/").join("").split(AUTORAG_REMOTE_ROOT + "/").join("");
+
+function spawnAutorag(args: string[]) {
+  if (!AUTORAG_REMOTE) {
+    return Bun.spawn([AUTORAG_BIN, "--config", AUTORAG_CONFIG, ...args], { stdout: "pipe", stderr: "pipe", env: process.env });
+  }
+  const nulSeparatedArgs = new TextEncoder().encode(args.map((a) => `${a}\0`).join(""));
+  return Bun.spawn(["ssh", "-o", "BatchMode=yes", AUTORAG_REMOTE, `${AUTORAG_REMOTE_ROOT}/ar.sh`], {
+    stdin: nulSeparatedArgs,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+}
 
 let eventsCache: HomeEvent[] | undefined;
 async function events(): Promise<HomeEvent[]> {
@@ -25,12 +40,12 @@ function sse(event: string, data: unknown): Uint8Array {
 
 function askStream(question: string, request: Request): Response {
   const startedAt = Date.now();
-  const command = [AUTORAG_BIN, "--config", AUTORAG_CONFIG, "search", `${question}\n${STORY_CONTEXT}`, "--json"];
+  const args = ["search", `${question}\n${STORY_CONTEXT}`, "--json"];
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const child = Bun.spawn(command, { stdout: "pipe", stderr: "pipe", env: process.env });
+      const child = spawnAutorag(args);
       request.signal.addEventListener("abort", () => child.kill());
-      controller.enqueue(sse("start", { command: `autorag search "${question}" --json`, model: MODELS.text }));
+      controller.enqueue(sse("start", { command: `autorag search "${question}" --json`, model: MODELS.text, host: AUTORAG_REMOTE || "local" }));
 
       let pending = "";
       let partialLine = "";

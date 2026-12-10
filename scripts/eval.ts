@@ -6,6 +6,8 @@ const RESULTS_JSON = "eval/results.json";
 const RESULTS_MD = "eval/results.md";
 const AUTORAG_BIN = process.env.AUTORAG_BIN ?? `${process.env.HOME}/.bun/bin/autorag`;
 const AUTORAG_CONFIG = resolve(".autorag/config.json");
+const AUTORAG_REMOTE = process.env.AUTORAG_REMOTE ?? "";
+const AUTORAG_REMOTE_ROOT = process.env.AUTORAG_REMOTE_ROOT ?? "/home/lightsoft/jobs/qwen-home-memory";
 const RETRIEVE_TOP_K = 5;
 const CONCURRENCY = Number(process.env.EVAL_CONCURRENCY ?? 2);
 const STORY_CONTEXT = "(기준: 오늘은 2026-12-08, 살펴볼 기간은 2026-12-01~12-07 한 주. 「엄마」는 혼자 사시는 어머니.)";
@@ -52,7 +54,13 @@ function lineHit(refs: GoldRef[], chunks: Chunk[]): boolean {
 
 async function run(args: string[]): Promise<{ stdout: string; seconds: number; exitCode: number }> {
   const startedAt = performance.now();
-  const child = Bun.spawn([AUTORAG_BIN, "--config", AUTORAG_CONFIG, ...args], { stdout: "pipe", stderr: "ignore", env: process.env });
+  const child = AUTORAG_REMOTE
+    ? Bun.spawn(["ssh", "-o", "BatchMode=yes", AUTORAG_REMOTE, `${AUTORAG_REMOTE_ROOT}/ar.sh`], {
+      stdin: new TextEncoder().encode(args.map((a) => `${a}\0`).join("")),
+      stdout: "pipe",
+      stderr: "ignore",
+    })
+    : Bun.spawn([AUTORAG_BIN, "--config", AUTORAG_CONFIG, ...args], { stdout: "pipe", stderr: "ignore", env: process.env });
   const stdout = await new Response(child.stdout).text();
   return { stdout, exitCode: await child.exited, seconds: Math.round((performance.now() - startedAt) / 1000) };
 }
