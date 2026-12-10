@@ -16,6 +16,8 @@
 .home-app[data-view^="s"] > :not([data-flow="s"]), .home-app[data-view^="c"] > :not([data-flow="c"]) { display: none; }
 .home-app[data-view="5"], .home-app[data-view="6"], .home-app[data-view="8"] { grid-template-columns: var(--size-rail) minmax(0, 1fr); }
 .home-app[data-view="5"] .home-panel, .home-app[data-view="6"] .home-panel, .home-app[data-view="8"] .home-panel { display: none; }
+.home-app[data-view="3"]:not([data-panel-open]) { grid-template-columns: var(--size-rail) minmax(0, 1fr); }
+.home-app[data-view="3"]:not([data-panel-open]) .home-panel { display: none; }
 
 .home-rail-sig { position: relative; }
 .home-rail-dot { position: absolute; top: var(--space-1); right: var(--space-1); min-width: var(--space-4-5); height: var(--space-4-5); padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--color-danger); color: var(--color-on-color); font-size: var(--text-micro); line-height: var(--space-4-5); font-weight: var(--weight-semibold); text-align: center; box-shadow: 0 0 0 var(--space-0-5) var(--color-page); }
@@ -314,3 +316,31 @@
 .home-problem { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-tile); background: var(--color-danger-fill); }
 .home-problem .home-shot { width: 100%; }
 .home-problem-text { font-size: var(--text-footnote); line-height: var(--leading-footnote); }
+
+.ds-msg[hidden], .home-src-toggle[hidden] { display: none; }
+.home-src-toggle { margin-left: auto; margin-right: var(--space-2); cursor: pointer; pointer-events: auto; border: 0; font: inherit; color: inherit; }
+.home-app[data-panel-open] .home-src-toggle { background: var(--color-fill-user); }
+.home-kind-logo { width: var(--size-icon-sm); height: var(--size-icon-sm); border-radius: var(--radius-thumb); flex: none; }
+
+/* ⑧ 연결한 서비스 — 왼쪽 목록(탭처럼) · 오른쪽 상세 */
+.home-conn-layout { display: grid; grid-template-columns: calc(var(--size-panel) * 0.78) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.home-svc-list { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--space-0-5); padding: var(--space-2); border-radius: var(--radius-bubble); background: var(--color-surface); box-shadow: var(--ring); }
+.home-svc-list > .ds-label { padding: var(--space-1) var(--space-2); }
+.home-svc { width: 100%; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.home-svc.is-active { background: var(--color-fill); }
+.home-svc-logo { width: var(--size-tile); height: var(--size-tile); border-radius: var(--radius-tile); flex: none; box-shadow: var(--ring); }
+.home-svc-dot { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); flex: none; background: var(--color-success); }
+.home-svc-dot--off { background: none; box-shadow: inset 0 0 0 1px var(--color-line-dashed); }
+.home-svc-add { margin-top: var(--space-1); justify-content: flex-start; }
+.home-svc-detail { min-width: 0; }
+.home-conn-layout:not([data-svc="all"]) [data-svc-panel="all"],
+.home-conn-layout:not([data-svc="camera"]) [data-svc-panel="camera"],
+.home-conn-layout:not([data-svc="kakao"]) [data-svc-panel="kakao"],
+.home-conn-layout:not([data-svc="calls"]) [data-svc-panel="calls"],
+.home-conn-layout:not([data-svc="docs"]) [data-svc-panel="docs"],
+.home-conn-layout:not([data-svc="gmail"]) [data-svc-panel="gmail"],
+.home-conn-layout:not([data-svc="add"]) [data-svc-panel="add"] { display: none; }
+.home-conn-layout .home-map { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-4); }
+.home-conn-layout .home-map-index { border-left: 0; border-top: var(--space-0-5) solid var(--brand); }
+.home-add-list { gap: var(--space-1); }
+.home-add-list .ds-row-sub { white-space: normal; }

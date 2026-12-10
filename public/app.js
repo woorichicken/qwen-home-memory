@@ -12,9 +12,7 @@ const MULTIMODAL_TEST = [
   { query: "화장실 문 앞 주저앉음", hit: "bathroom-ir.jpg · 1위", note: "C7 그림은 이 시험 색인에 없었음", images: ["/mm/bathroom-ir.jpg"], warn: true },
   { query: "부엌에서 낮에 요리", hit: "C1.png · kitchen-day.jpg", note: "그림만 보고 찾음(글 설명 없음)", images: ["/stills/C1.png", "/mm/kitchen-day.jpg"], warn: false },
 ];
-const DAYS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"];
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
-const CAMERAS = ["부엌", "현관", "복도", "욕실 앞", "거실"];
 const SHOWN_CLIPS = ["C3", "C7"];
 const EXPECT_SECONDS = 60;
 const SLOW_AFTER_SECONDS = 70;
@@ -41,7 +39,8 @@ const STAGES = [
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const icon = (name) => `<svg><use href="/icons.svg#${name}"/></svg>`;
-const kindChip = (k) => `<span class="ds-chip home-kind home-kind--${k}">${icon(KIND_ICON[k] ?? "doc")}${KIND_LABEL[k] ?? k}</span>`;
+const KIND_LOGO = { kakao: "/assets/logos/kakaotalk.svg" };
+const kindChip = (k) => `<span class="ds-chip home-kind home-kind--${k}">${KIND_LOGO[k] ? `<img class="home-kind-logo" src="${KIND_LOGO[k]}" alt="">` : icon(KIND_ICON[k] ?? "doc")}${KIND_LABEL[k] ?? k}</span>`;
 const kindOfPath = (p) => p.includes("aihub") ? "video" : p.includes("/kakao/") ? "kakao" : p.includes("/calls/") ? "call" : p.includes("/scenes/") ? "scene" : p.includes("방문일지") ? "visit" : "doc";
 const relPath = (p) => p.slice(Math.max(0, p.indexOf("corpus/")));
 const dayLabel = (day) => `${day.slice(5)}(${WEEKDAY[new Date(`${day}T12:00`).getDay()]})`;
@@ -63,6 +62,10 @@ function shot(scene, size = "") {
 
 const state = { events: [], signals: [], overview: null, scenes: [], sceneFileLines: {}, currentSignal: null, lastResults: [] };
 const sceneById = (id) => state.scenes.find((s) => s.id === id);
+const weekDays = () => state.overview?.week?.days ?? [];
+const cameraPlaces = () => (state.overview?.cameras ?? []).map((c) => c.place);
+const stamp = (iso) => { const d = new Date(iso); return iso ? `${dayLabel(iso.slice(0, 10))} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "—"; };
+const problems = {};
 
 function toScene(e) {
   const id = stillIdOf(e);
@@ -99,12 +102,15 @@ function renderToday() {
 }
 
 function problemView(s) {
-  const hit = s.evidence.find((e) => e.kind === "scene" && sceneById(stillIdOf(e))) ?? s.evidence[0];
-  if (!hit) return "";
-  const scene = hit.kind === "scene" && sceneById(stillIdOf(hit));
+  if (!(s.id in problems)) {
+    problems[s.id] = null;
+    fetch(`/api/signals/${encodeURIComponent(s.id)}/problem`).then((r) => r.ok ? r.json() : null).then((p) => { problems[s.id] = p; if (state.currentSignal === s.id) renderSignals(); }).catch(() => {});
+  }
+  const hit = problems[s.id]?.hit;
+  if (!hit) return '<div class="home-problem"><span class="ds-label">무엇이 문제였나</span><p class="home-problem-text"><i class="ds-spin"></i> 근거를 찾는 중</p></div>';
   const when = hit.label ?? `${hit.day.slice(5)} ${hit.at.slice(11, 16)}`;
-  const frame = !scene && hit.kind === "video" ? thumbForLine(refParts(hit.ref)[0], hit.label ?? "", hit) : null;
-  const media = scene ? shot(scene) : frame ? `<figure class="home-shot is-warn"><img src="${frame.src}" alt="" onerror="this.parentNode.remove()"></figure>` : "";
+  const m = hit.media;
+  const media = m ? `<figure class="home-shot${m.warn ? " is-warn" : ""}"${hit.ref ? ` data-ref="${esc(hit.ref)}" role="button"` : ""}><img src="${m.src}" alt="${esc(m.label ?? "")}" onerror="this.parentNode.remove()"><span class="home-shot-ai">AI 생성 연출</span>${m.warn ? '<span class="ds-chip ds-chip--err home-shot-warn">⚠ 주저앉음</span>' : ""}</figure>` : "";
   return `<div class="home-problem"><span class="ds-label">무엇이 문제였나</span>${media}
     <p class="home-problem-text">${kindChip(hit.kind)} <b>${esc(when)}</b> ${esc(hit.text)}</p></div>`;
 }
@@ -125,9 +131,10 @@ function renderSignals() {
   document.querySelectorAll("[data-sig]").forEach((el) => el.onclick = () => { state.currentSignal = el.dataset.sig; renderSignals(); });
   const s = sigs.find((x) => x.id === state.currentSignal);
   if (!s) return;
+  const shownRef = problems[s.id]?.hit?.ref;
   const ev = s.evidence.map((e, i) => {
-    const sc = e.kind === "scene" && sceneById(stillIdOf(e));
-    const frame = e.kind === "video" ? thumbForLine(refParts(e.ref)[0], `${e.label ?? ""}`, e) : null;
+    const sc = e.ref !== shownRef && e.kind === "scene" && sceneById(stillIdOf(e));
+    const frame = e.ref !== shownRef && e.kind === "video" ? thumbForLine(refParts(e.ref)[0], `${e.label ?? ""}`, e) : null;
     const when = e.label ?? `${e.day.slice(5)} ${e.at.slice(11, 16)}`;
     return `<div class="home-ev" data-ref="${esc(e.ref)}" role="button">${row({ tile: `<span class="ds-cite${i === 0 ? " is-on" : ""}">${i + 1}</span>`, title: `${kindChip(e.kind)} ${esc(when)}`, sub: esc(e.text), cls: "home-row-wrap" })}${sc ? shot(sc, "home-shot--ev") : ""}${frame ? `<figure class="home-shot home-shot--ev${e.text.includes("⚠") ? " is-warn" : ""}"><img src="${frame.src}" alt="" loading="lazy" onerror="this.parentNode.remove()"></figure>` : ""}</div>`;
   }).join("");
@@ -143,7 +150,7 @@ function renderSignals() {
 function renderWeek() {
   const signalRefs = new Set(state.signals.flatMap((s) => s.evidence.map((e) => e.ref)));
   $("legend").innerHTML = ["scene", "kakao", "call", "doc", "visit"].map(kindChip).join("");
-  $("week").innerHTML = DAYS.map((day) => {
+  $("week").innerHTML = weekDays().map((day) => {
     const dayEvents = state.events.filter((e) => e.day === day);
     const scenes = state.scenes.filter((s) => `2026-${s.day}` === day);
     const kakao = dayEvents.filter((e) => e.kind === "kakao");
@@ -177,8 +184,8 @@ async function showSummary(range) {
 }
 
 function renderCams() {
-  $("camsSub").textContent = `카메라 ${CAMERAS.length}대 · 장면 ${state.scenes.length}개`;
-  $("cams").innerHTML = CAMERAS.map((cam) => {
+  $("camsSub").textContent = `카메라 ${cameraPlaces().length}대 · 장면 ${state.scenes.length}개`;
+  $("cams").innerHTML = cameraPlaces().map((cam) => {
     const scenes = state.scenes.filter((s) => s.place === cam);
     const latest = scenes.at(-1);
     if (!latest) return "";
@@ -310,6 +317,8 @@ function renderSources(results) {
   $("srcRows").innerHTML = items.map(({ r, path, kind, thumbs, loc }) => `<div class="app-src-row">${row({ tile: `<span class="ds-cite">${r.number}</span>`, title: `${kindChip(kind)} ${esc(r.title ?? path)}`, sub: esc(r.summary ?? ""), meta: `${esc(path)}${loc ? ` · ${loc}` : ""}`, attrs: `data-cite="${r.number}" role="button"`, cls: "home-row-wrap" })}${thumbsHtml(thumbs)}</div>`).join("");
   $("srcWait").hidden = true;
   $("srcDone").hidden = false;
+  $("srcToggleCount").textContent = `${results.length}개`;
+  $("srcToggle").hidden = false;
 }
 
 function openCite(n) {
@@ -490,7 +499,18 @@ function renderChips() {
 function renderConnect() {
   const s = state.overview.sources;
   Object.entries({ mapScenes: `장면 ${s.scenes} · 프레임 ${s.videoFrames}`, mapKakao: `메시지 ${s.kakaoLines}줄`, mapCalls: `통화 ${s.calls}건`, mapDocs: `문서 ${s.docs}개` }).forEach(([id, value]) => { $(id).textContent = value; });
-  $("camRows").innerHTML = CAMERAS.map((cam) => {
+  const o = state.overview, last = o.sourcesLast ?? {};
+  const lastCam = [...(o.cameras ?? [])].sort((a, b) => a.lastAt.localeCompare(b.lastAt)).at(-1);
+  $("svcCamMeta").textContent = `${cameraPlaces().length}대 · 장면 ${s.scenes}`;
+  $("mapIndexAt").textContent = `마지막 색인 ${stamp(o.index?.at)}`;
+  $("connCamMeta").textContent = `장면 ${s.scenes} · 프레임 ${s.videoFrames}${lastCam ? ` · 마지막 장면 ${stamp(lastCam.lastAt)} ${lastCam.place}` : ""}`;
+  $("connKakaoMeta").textContent = `가족방.txt · 메시지 ${s.kakaoLines}줄 · 마지막 대화 ${stamp(last.kakao)}`;
+  $("connCallsMeta").textContent = `${s.calls}건 · 마지막 통화 ${stamp(last.call)}`;
+  $("connDocsMeta").textContent = `${s.docs}개 · 마지막 문서 ${stamp(last.doc)} · 방문 일지 ${stamp(last.visit)}`;
+  $("svcKakaoMeta").textContent = `메시지 ${s.kakaoLines}줄`;
+  $("svcCallsMeta").textContent = `통화 ${s.calls}건`;
+  $("svcDocsMeta").textContent = `문서 ${s.docs}개`;
+  $("camRows").innerHTML = cameraPlaces().map((cam) => {
     const scenes = state.scenes.filter((x) => x.place === cam);
     const latest = scenes.at(-1);
     return latest ? `<div class="home-cam-mini" data-open-scene="${latest.id}" role="button">${shot(latest, "home-shot--thumb")}<b>${cam}</b><span>장면 ${scenes.length} · 마지막 ${latest.day} ${latest.time}</span></div>` : "";
@@ -516,6 +536,9 @@ function show(view) {
 document.addEventListener("click", (e) => {
   const cite = e.target.closest("[data-cite]");
   if (cite) { openCite(cite.dataset.cite); return; }
+  const svc = e.target.closest("[data-svc]");
+  if (svc && svc.id !== "connect") { $("connect").dataset.svc = svc.dataset.svc; document.querySelectorAll(".home-svc").forEach((b) => b.classList.toggle("is-active", b === svc)); return; }
+  if (e.target.closest("#srcToggle")) { $("app").toggleAttribute("data-panel-open"); return; }
   const pick = e.target.closest("[data-pick]");
   if (pick?.dataset.pick) { state.currentSignal = pick.dataset.pick; renderSignals(); }
   const askChip = e.target.closest("[data-ask]");
