@@ -3,7 +3,7 @@
 - 대상: 스파크 시연 서버 `http://100.67.134.61:4310`(읽기 요청만, 재시작 없음) · 새 기록 넣기는 맥 시험 서버 `localhost:4313`(색인은 스파크 `qhm-ingest-test`)
 - 다시 돌리기: `tests/smoke-api.sh <출력 폴더>` (1·3·4·5번). 화면은 agent-browser, 넣기는 `curl -F kind=…`
 
-## 결과 — 지시 항목 7/7 통과(빌드 c7c0918 뒤 재시험 포함) · 발견 2건(4b·2)
+## 결과 — 지시 항목 7/7 통과(빌드 c7c0918 뒤 재시험 포함) · 추가 읽기 점검 8a~8e 통과 · 발견 2건(4b·2)
 
 | # | 기능 | 요청 | 기대 | 실측 | 시각 |
 |---|---|---|---|---|---|
@@ -24,6 +24,11 @@
 | 7e | 넣기 — 카메라 프레임 JPG(RTSP) | `kind=frame place=욕실 앞 RTSP` | done · 찾음 | ✅ 장면 C13 · VL 2.8초 · 색인 6초 · 찾음 (`docs/cameras.md` 2절) | 16:46 |
 | 7f | 넣기 — 카메라 프레임 PNG(RTSP) | `kind=frame` PNG | done · 찾음 | ⚠→✅ 처음 804c5285: 장면 C14 「⚠ 주저앉음 …」 글·색인까지 됐으나 verify 실패(원인은 형식이 아니라 검증 질의 — 빌드가 장면 표지로 찾고 top-k 10 으로 고침). c7c0918 뒤 **f3018995 done**(VL 1.6초 · 색인 7초 · 찾음), 빌드 재시험 f8caa95c done | 16:50 → 16:56 |
 | 7g | 넣기 — 문서 스캔 PDF(글자 없음) | `kind=doc` 그림만 든 PDF | done · 찾음 | ✅ 77c258d9 「글자 없는 PDF — 앞 2쪽을 그림으로 Qwen VL」 3.1초 · 색인 7초 · 찾음 (실수로 한 번 더 넣은 426db18e 도 done) | 16:55 |
+| 8a | 경로 넘기기 막기 | `/api/source?path=corpus/../.env` · `corpus/%2e%2e/.env` · `.env` | 400 | ✅ 셋 다 400 · 정상 경로 `corpus/docs/진료소견요약-20261202.md` 200 | 17:01 |
+| 8b | 미디어 파일 | `/clips/C7.mp4` · `/stills/C7.png` · `/calls/call-20261205-1010.m4a` · `/frames/home-C7/0003.jpg` · 없는 `/clips/C9.mp4` | 200 · 없는 건 404 | ✅ 200 ×4(317KB · 541KB · 268KB · 18KB) · C9 404 | 17:01 |
+| 8c | 요약·사건·장면 | `/api/summary?range=week` · `/api/events` · `/api/scenes/home-cctv` | 200 | ✅ 200 ×3(요약은 서버 캐시라 0.02초) | 17:01 |
+| 8d | 오류 응답 | replay 없는 문항 · `ask` q 없음 · `visual-search` q 없음 · 없는 신호 id · 시연 서버 `POST /api/ingest` | 404 · 400 · 400 · 404 · 403 | ✅ 그대로(시연 서버 넣기는 403 으로 막혀 있음) | 17:02 |
+| 8e | 피드백 설정 노출 | `/api/feedback-config` | 비밀값 없음 | ✅ 스파크는 endpoint·token 둘 다 빈 값 | 17:01 |
 
 넣기 6종 중 4종 통과 · 7b 실패 · 7f 부분 → 7번 항목은 실패로 센다.
 
