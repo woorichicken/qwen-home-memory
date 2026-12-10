@@ -56,7 +56,8 @@
   .summary { margin: 14px 0; padding: 12px 14px; background: #f3f1ff; border-radius: 12px; font-size: 14px; white-space: pre-wrap; }
   .frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
   .frame { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 12px; }
-  .frame img { width: 100%; display: block; } .frame div { padding: 6px 8px; } .frame.warn { outline: 3px solid var(--red); }
+  .frame img { width: 100%; display: block; }
+  .frames.focus { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); } .frame div { padding: 6px 8px; } .frame.warn { outline: 3px solid var(--red); }
   .note { color: var(--muted); font-size: 13px; margin: 8px 0 14px; }
   .legend { display: flex; gap: 10px; font-size: 12px; margin-bottom: 10px; color: var(--muted); }
 </style>
@@ -107,6 +108,9 @@
 
   <section id="video">
     <p class="note">서비스가 영상에서 프레임을 뽑고(ffmpeg, 긴 변 768px) Qwen <b>qwen3-vl-plus</b> 가 프레임마다 장면을 글로 적었습니다. 이 글이 AutoRAG 색인에 들어갑니다. ⚠ 은 모델이 넘어짐·주저앉음으로 본 프레임.<br>영상 출처: 한국지능정보사회진흥원 AI Hub 「시니어 이상행동 영상」 샘플(공용 실내 낙상 연출). 집 안 장면 C1~C8 은 영상 대기 중이라 「연출 장면 설명」 글로만 색인했습니다.</p>
+    <h3 style="margin:6px 0 8px">⚠ 모델이 넘어짐으로 본 구간</h3>
+    <div class="frames focus" id="fallFrames"></div>
+    <h3 style="margin:18px 0 8px">전체 프레임 기록</h3>
     <div class="frames" id="frames"></div>
   </section>
 </main>
@@ -264,14 +268,22 @@ async function summarize(range) {
 }
 $("weekSummary").onclick = () => summarize("week");
 
+const FALL_CONTEXT_FRAMES = 2;
+
+function frameCard([, m, s, desc]) {
+  const second = Number(m) * 60 + Number(s);
+  return `<div class="frame ${desc.includes("⚠") ? "warn" : ""}"><img loading="lazy" src="/frames/aihub167-fall/${String(second).padStart(4, "0")}.jpg"><div><b>${m}:${s}</b> ${escapeHtml(desc)}</div></div>`;
+}
+
 async function loadFrames() {
   const text = await (await fetch("/api/scenes/aihub167-fall")).text();
   const lines = [...text.matchAll(/^- \[(\d{2}):(\d{2})\] (.+)$/gm)];
-  $("frames").innerHTML = lines.map(([, m, s, desc]) => {
-    const second = Number(m) * 60 + Number(s);
-    const warn = desc.includes("⚠");
-    return `<div class="frame ${warn ? "warn" : ""}"><img loading="lazy" src="/frames/aihub167-fall/${String(second).padStart(4, "0")}.jpg"><div><b>${m}:${s}</b> ${escapeHtml(desc)}</div></div>`;
-  }).join("");
+  const warnIndexes = lines.map((l, i) => (l[3].includes("⚠") ? i : -1)).filter((i) => i >= 0);
+  const focus = warnIndexes.length
+    ? lines.slice(Math.max(0, warnIndexes[0] - FALL_CONTEXT_FRAMES), warnIndexes.at(-1) + FALL_CONTEXT_FRAMES + 1)
+    : [];
+  $("fallFrames").innerHTML = focus.map(frameCard).join("") || '<p class="note">넘어짐으로 본 프레임이 없습니다.</p>';
+  $("frames").innerHTML = lines.map(frameCard).join("");
 }
 
 loadSignals().then(loadTimeline);
