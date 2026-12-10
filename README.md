@@ -17,7 +17,7 @@ Qwen AutoRAG 해커톤 2026 · 자유 아이디어 트랙.
 | 탭 | 하는 일 |
 |---|---|
 | 질문 | 질문 → 서비스가 **AutoRAG Agent(`autorag search`)를 호출** → 에이전트 진행 로그(검색·수정 과정)를 실시간으로 보여 주고, 먼저 찾은 답 → 보강된 최종 답 + 번호 인용 → 인용을 누르면 원문 줄이 열림 |
-| 평소와 다른 신호 | 기록을 규칙으로 세어 신호 7종(**실제 영상에서 Qwen VL 이 본 넘어짐** · 밤길 비틀거림 · 낙상+직전 어지럼 · 어지럼 · 처방 변경 직후 · 저녁 약 늦음 · 외출 없음)과 근거 줄 · 집 개선안. 연출 장면(영상 대기) 근거는 「연출 장면」으로 따로 표시 |
+| 평소와 다른 신호 | 기록을 규칙으로 세어 신호 7종(**실제 영상에서 Qwen VL 이 본 넘어짐** · 밤길 비틀거림 · 낙상+직전 어지럼 · 어지럼 · 처방 변경 직후 · 저녁 약 늦음 · 외출 없음)과 근거 줄 · 집 개선안. 집 CCTV 근거는 AI 연출 그림을 Qwen VL 이 읽은 글이라 「집 CCTV(연출)」로 표시 |
 | 한 주 타임라인 | 12-01~12-07 날짜별로 장면 · 통화 · 일지 · 문서 · 신호 근거 카톡. 날짜를 누르면 Qwen 이 그날을 요약(근거 줄 포함) |
 | 영상 장면 기록 | 영상에서 뽑은 프레임과 Qwen VL 이 쓴 장면 글. 넘어짐으로 본 프레임은 ⚠ |
 
@@ -27,7 +27,7 @@ Qwen AutoRAG 해커톤 2026 · 자유 아이디어 트랙.
 |---|---|
 | Qwen `qwen3.8-flash` | AutoRAG Agent 의 답 모델 · 결정 모델(`jev.backend: sllm`) · 질문 분해 모델, 타임라인 요약, 평가 채점 |
 | Qwen `text-embedding-v4` (1024차원) | AutoRAG(MinSync) 색인 임베딩 |
-| Qwen `qwen3-vl-plus` | CCTV 프레임 → 「[분:초] 무슨 일」 장면 글 (`scripts/describe-video.ts`) |
+| Qwen `qwen3-vl-plus` | CCTV 프레임·집 CCTV 그림 → 「언제 · 어디 · 자세 · 손 · ⚠」 장면 글 (`describe-video.ts` · `describe-stills.ts` · `describe-clips.ts`) |
 | Qwen `qwen3.8-omni-flash` | 가족 통화 음성(m4a) → 받아쓰기 글 (`scripts/transcribe-calls.ts`) |
 
 ## AutoRAG Agent 사용 위치
@@ -35,6 +35,7 @@ Qwen AutoRAG 해커톤 2026 · 자유 아이디어 트랙.
 - **서비스 질문 답변**: `server.ts` 의 `askStream()` 이 `autorag --config .autorag/config.json search "<질문>" --json` 을 자식 프로세스로 실행하고, 에이전트가 내보내는 JSON 스트림(progress · preliminary · revision · 최종 answer/results)을 화면(질문 탭)으로 중계합니다.
 - **색인**: `autorag --config .autorag/config.json lite refresh --full` 로 `corpus/` 전체(장면 글 · 카톡 · 통화 받아쓰기 · 문서)를 MinSync 하이브리드 색인.
 - **설정**: `scripts/autorag-config.ts` 가 `.autorag/config.json` 을 만듭니다(모델·임베더를 모두 Qwen 으로, 웹 검색 끔, 키 값 없이 `apiKeyEnv: QWEN_API_KEY` 만).
+- **어디서 도나**: 색인·검색·평가 엔진은 원격 리눅스 서버(DGX Spark, `AUTORAG_REMOTE=spark-ts`)에서 돌고, 화면 서버는 ssh 로 `autorag search` 스트림을 그대로 받아 화면에 흘립니다(질문은 명령줄이 아니라 표준입력으로 넘김, `scripts/remote/ar.sh`). `AUTORAG_REMOTE` 를 비우면 같은 코드가 로컬 `autorag` 를 부릅니다.
 - **평가**: `scripts/eval.ts` 가 20문항마다 `autorag lite retrieve`(검색 적중)와 `autorag search`(답)를 호출.
 
 ## 흐름
@@ -56,7 +57,8 @@ CCTV 영상 ──ffmpeg 프레임(768px)──▶ qwen3-vl-plus ──▶ corpu
 | 카톡 · 통화 대본/음성 · 진료·처방·방문일지 (`corpus/kakao`·`corpus/docs`·`data/calls`) | **가상 데모 자료** — 인물·기관(가상내과의원 A 등)은 모두 지어낸 것. 음성은 macOS `say` 합성 |
 | 통화 받아쓰기 `corpus/calls/*.md` | 위 음성을 Qwen omni 로 받아쓴 결과(**미리 생성한 데이터**, 스크립트로 다시 만들 수 있음) |
 | 장면 글 `corpus/scenes/aihub167-fall.md` | 실제 영상 프레임을 Qwen VL 이 쓴 결과(**미리 생성한 데이터**). 영상: 한국지능정보사회진흥원 **AI Hub 「시니어 이상행동 영상」(dataSetSn=167)** 샘플(공용 실내 낙상 연출). **원본 영상·프레임은 저장소에 넣지 않음**(`media/` 는 `.gitignore`) |
-| 장면 글 `corpus/scenes/home-cctv-staged.md` | 집 안 장면 C1~C8 은 **영상이 아직 없어** 시나리오의 장면 설명을 글로 **미리 작성**한 것(「연출 장면 설명 · 영상 대기」로 표시). 영상이 생기면 같은 파이프라인(`extract-frames` → `describe-video`)에 넣는다 |
+| 집 CCTV 그림·영상 `data/stills/` · `data/clips/` | 시나리오 장면 C1~C8 을 **AI 로 만든 연출 그림**(시각 띠·「AI 생성 연출」 표시)과 연출 영상 C1~C3. 실제 촬영이 아니다 |
+| 집 CCTV 장면 글 `corpus/scenes/home-cctv.md` · `home-cctv-video.md` | Qwen `qwen3-vl-plus` 가 그림 한 장 · 영상 2초마다 프레임을 **보고 쓴 글**(미리 생성). 날짜·시각·장소는 카메라 기록(장면표)에서 붙였다 |
 | `eval/questions.md` | 평가 20문항(색인 대상 아님) |
 
 영상 판정(167 낙상): 프레임 53장(10초 간격 + 250~275초 1초 간격) → `lite retrieve "어르신이 넘어진 장면"` 1위가 장면 글 04:25~04:33 구간이고, Qwen VL 이 04:30(270초)을 ⚠ 넘어짐으로 적었습니다. 눈으로 본 실제 넘어짐도 269~270초입니다(라벨 7801~7860프레임 ≈ 260~262초와는 약 9초 차이).
@@ -79,17 +81,23 @@ source scripts/keys.zsh            # autorag CLI 를 직접 부를 때 셸에 �
 bun scripts/transcribe-calls.ts    # 통화 음성 → 받아쓰기 글 (Qwen omni)
 bun scripts/extract-frames.ts      # media/ 의 영상 → 프레임 (ffmpeg)
 bun scripts/describe-video.ts      # 프레임 → 장면 글 (Qwen VL)
-bun scripts/staged-scenes.ts       # 영상 대기 장면 C1~C8 → 연출 장면 글
+bun scripts/describe-stills.ts     # 집 CCTV 연출 그림 C1~C8 → Qwen VL 장면 글
+bun scripts/describe-clips.ts      # 집 CCTV 연출 영상 → 2초마다 프레임 → Qwen VL 장면 글
+bun scripts/staged-scenes.ts       # 그림이 없는 장면만 시나리오 글로 채움(지금은 0개)
 bun scripts/autorag-config.ts      # .autorag/config.json 생성
-autorag --config .autorag/config.json lite refresh --full   # 색인
+autorag --config .autorag/config.json lite refresh --full   # 색인(로컬)
 bun server.ts                      # http://localhost:4310
-bun scripts/eval.ts                # 평가 20문항 → eval/results.md
+
+# 엔진을 원격 서버에서 돌릴 때(이번 시연): 코퍼스·설정 동기화 + 원격 색인, 키는 처음 한 번 ssh 표준입력으로
+SYNC_KEY=1 ./scripts/sync-spark.sh
+AUTORAG_REMOTE=spark-ts bun server.ts
+AUTORAG_REMOTE=spark-ts EVAL_CONCURRENCY=4 bun scripts/eval.ts   # 평가 20문항 → eval/results.md
 ```
 
 ## 다음 단계
 
 - 신호가 뜨면 가족 단톡·문자로 **알림 보내기**(오늘 범위 밖 — 백로그).
-- 집 안 장면 C1~C8 실제 영상(연출 촬영)을 같은 파이프라인으로 색인.
+- 집 CCTV 실제 영상을 같은 파이프라인(프레임 → Qwen VL → 색인)에 실시간으로 넣기 — 지금은 AI 연출 그림·영상.
 - 카카오톡 실제 연동(AutoRAG kakao 데이터소스) — 사용자 동의 흐름을 먼저 설계.
 - 신호 규칙의 기준선을 「지난 4주 평균」으로 학습.
 

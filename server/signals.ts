@@ -70,7 +70,7 @@ export function detectSignals(events: HomeEvent[]): Signal[] {
     signals.push({
       id: "fall",
       severity: "red",
-      title: dizzyBeforeFall.length > 0 ? "낙상(연출 장면·카톡·일지) + 직전 어지럼 호소" : "낙상(연출 장면)",
+      title: dizzyBeforeFall.length > 0 ? "낙상(집 CCTV·카톡·일지) + 직전 어지럼 호소" : "낙상(집 CCTV)",
       usual: "주저앉거나 넘어진 기록 없음",
       thisWeek: fallScenes.map((e) => `${e.at.replace("T", " ")} ${e.who}`).join(" · "),
       evidence: uniqueByRef([...fallScenes, ...falls.filter((e) => e.kind !== "scene"), ...dizzyBeforeFall]),

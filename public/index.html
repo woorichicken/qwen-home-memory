@@ -119,7 +119,7 @@
   </section>
 
   <section id="signals">
-    <p class="note">규칙으로 고른 신호입니다(모델이 아니라 기록 자체를 셉니다). 근거 줄을 누르면 원문이 열립니다.<br><span class="kind scene">연출 장면</span>은 집 안 CCTV 영상이 아직 없어 시나리오의 장면 설명을 글로 미리 적어 둔 것입니다. 실제 영상에서 Qwen VL 이 잡은 장면은 「영상 장면 기록」 탭에 있습니다.</p>
+    <p class="note">규칙으로 고른 신호입니다(모델이 아니라 기록 자체를 셉니다). 근거 줄을 누르면 원문이 열립니다.<br><span class="kind scene">집 CCTV</span>는 시나리오 장면을 AI 로 만든 연출 그림을 Qwen VL 이 읽고 쓴 글입니다(실제 촬영 아님). 공개 낙상 영상(AI Hub)에서 Qwen VL 이 잡은 장면은 「영상 장면 기록」 탭에 있습니다.</p>
     <div class="signals" id="signalCards"></div>
   </section>
 
@@ -129,13 +129,13 @@
       <label style="font-size:13px"><input type="checkbox" id="allKakao"> 카톡 전체 보기</label>
       <span class="note" style="margin:0">날짜 이름을 누르면 그날 요약 · 기록을 누르면 원문</span>
     </div>
-    <div class="legend"><span><span class="kind scene">연출 장면</span>집 CCTV 장면 설명(영상 대기 · 미리 작성)</span><span><span class="kind kakao">카톡</span>가족방</span><span><span class="kind call">통화</span>Qwen 받아쓰기</span><span><span class="kind visit">일지</span>요양보호사</span><span><span class="kind doc">문서</span>진료·약</span></div>
+    <div class="legend"><span><span class="kind scene">집 CCTV</span>AI 연출 그림 → Qwen VL 장면 글</span><span><span class="kind kakao">카톡</span>가족방</span><span><span class="kind call">통화</span>Qwen 받아쓰기</span><span><span class="kind visit">일지</span>요양보호사</span><span><span class="kind doc">문서</span>진료·약</span></div>
     <div class="summary" id="summary" hidden></div>
     <div class="week" id="week"></div>
   </section>
 
   <section id="video">
-    <p class="note">서비스가 영상에서 프레임을 뽑고(ffmpeg, 긴 변 768px) Qwen <b>qwen3-vl-plus</b> 가 프레임마다 장면을 글로 적었습니다. 이 글이 AutoRAG 색인에 들어갑니다. ⚠ 은 모델이 넘어짐·주저앉음으로 본 프레임.<br>영상 출처: 한국지능정보사회진흥원 AI Hub 「시니어 이상행동 영상」 샘플(공용 실내 낙상 연출). 집 안 장면 C1~C8 은 영상 대기 중이라 「연출 장면 설명」 글로만 색인했습니다.</p>
+    <p class="note">서비스가 영상에서 프레임을 뽑고(ffmpeg, 긴 변 768px) Qwen <b>qwen3-vl-plus</b> 가 프레임마다 장면을 글로 적었습니다. 이 글이 AutoRAG 색인에 들어갑니다. ⚠ 은 모델이 넘어짐·주저앉음으로 본 프레임.<br>영상 출처: 한국지능정보사회진흥원 AI Hub 「시니어 이상행동 영상」 샘플(공용 실내 낙상 연출). 집 CCTV 장면 C1~C8 과 영상 C1~C3 은 시나리오를 AI 로 만든 <b>연출</b>(실제 촬영 아님)이고, 글은 같은 방식으로 Qwen VL 이 썼습니다.</p>
     <div id="homeClipsBlock" hidden>
       <h3 style="margin:6px 0 8px">집 CCTV 영상 — AI 연출 영상을 2초마다 Qwen VL 이 읽은 글</h3>
       <div class="frames focus" id="homeClips"></div>
@@ -161,7 +161,7 @@ const SAMPLE_QUESTIONS = [
   "왜 엄마는 밤에 깜깜한 복도로 다녀?",
   "어르신이 넘어진 장면 영상 몇 초야?",
 ];
-const KIND_LABEL = { kakao: "카톡", call: "통화", scene: "연출 장면", visit: "일지", doc: "문서", video: "실제 영상" };
+const KIND_LABEL = { kakao: "카톡", call: "통화", scene: "집 CCTV(연출)", visit: "일지", doc: "문서", video: "실제 영상" };
 const DAYS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"];
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 

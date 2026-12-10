@@ -83,7 +83,7 @@ async function callEvents(): Promise<HomeEvent[]> {
 }
 
 const SCENE_FILES = [
-  { file: `${CORPUS}/scenes/home-cctv.md`, origin: "Qwen VL · 연출 그림" },
+  { file: `${CORPUS}/scenes/home-cctv.md`, origin: "Qwen VL · AI 연출 그림" },
   { file: `${CORPUS}/scenes/home-cctv-staged.md`, origin: "연출 글 · 영상 대기" },
 ];
 
