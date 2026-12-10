@@ -1,4 +1,4 @@
-import { readdir } from "node:fs/promises";
+import { readdir, rm } from "node:fs/promises";
 import { MODELS, chat, chatStream, toDataUrl } from "../scripts/qwen";
 
 export type IngestKind = "kakao" | "call" | "doc" | "frame";
@@ -134,8 +134,14 @@ async function processCall(bytes: Uint8Array, at: string): Promise<{ file: strin
   if (await Bun.file(transcriptFile).exists()) throw new Error(`같은 시각의 통화가 이미 있습니다: ${name}`);
   const toM4a = await run(["ffmpeg", "-v", "error", "-y", "-i", "pipe:0", "-c:a", "aac", "-b:a", "64k", audioFile], bytes);
   if (toM4a.code !== 0) throw new Error(`음성 변환 실패: ${toM4a.stderr.slice(0, 200)}`);
-  const transcript = await transcribe(audioFile);
-  if (!transcript.trim()) throw new Error("받아쓰기 결과가 비었습니다");
+  const transcript = await transcribe(audioFile).catch(async (error) => {
+    await rm(audioFile, { force: true });
+    throw error;
+  });
+  if (!transcript.trim()) {
+    await rm(audioFile, { force: true });
+    throw new Error("받아쓰기 결과가 비었습니다");
+  }
   await Bun.write(transcriptFile, [
     "> 올린 통화 녹음을 받아쓴 글",
     "",
@@ -217,12 +223,12 @@ async function processFrame(bytes: Uint8Array, mime: string, at: string, place: 
   if (!PLACE_FIELD.test(place)) throw new Error("카메라 자리(place)가 필요합니다 — 예: 욕실 앞");
   if (!["image/png", "image/jpeg"].includes(mime)) throw new Error(`PNG·JPG 만 받습니다 (받은 형식: ${mime})`);
   const id = await nextStillId();
-  await Bun.write(`data/stills/${id}.${mime === "image/png" ? "png" : "jpg"}`, bytes);
   const description = (await chat(MODELS.vision, [
     { role: "system", content: SCENE_PROMPT },
     { role: "user", content: [{ type: "image_url", image_url: { url: toDataUrl(bytes, mime) } }] },
   ])).replace(/\s+/g, " ").trim();
   if (!description) throw new Error("장면 글이 비었습니다");
+  await Bun.write(`data/stills/${id}.${mime === "image/png" ? "png" : "jpg"}`, bytes);
   const [, y, m, d, hh, mm] = when;
   const day = `${y}-${m}-${d}`;
   const line = `- ${day}(${weekdayOf(day)}) ${hh}:${mm} · ${place.trim()} CCTV · 장면 ${id} — ${description}`;
