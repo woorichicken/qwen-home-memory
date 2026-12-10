@@ -108,7 +108,11 @@
 
   <section id="video">
     <p class="note">서비스가 영상에서 프레임을 뽑고(ffmpeg, 긴 변 768px) Qwen <b>qwen3-vl-plus</b> 가 프레임마다 장면을 글로 적었습니다. 이 글이 AutoRAG 색인에 들어갑니다. ⚠ 은 모델이 넘어짐·주저앉음으로 본 프레임.<br>영상 출처: 한국지능정보사회진흥원 AI Hub 「시니어 이상행동 영상」 샘플(공용 실내 낙상 연출). 집 안 장면 C1~C8 은 영상 대기 중이라 「연출 장면 설명」 글로만 색인했습니다.</p>
-    <h3 style="margin:6px 0 8px">⚠ 모델이 넘어짐으로 본 구간</h3>
+    <div id="homeStillsBlock" hidden>
+      <h3 style="margin:6px 0 8px">집 CCTV 장면 — AI 연출 그림을 Qwen VL 이 읽은 글</h3>
+      <div class="frames focus" id="homeStills"></div>
+    </div>
+    <h3 style="margin:18px 0 8px">⚠ 시험 영상(AI Hub 167)에서 모델이 넘어짐으로 본 구간</h3>
     <div class="frames focus" id="fallFrames"></div>
     <h3 style="margin:18px 0 8px">전체 프레임 기록</h3>
     <div class="frames" id="frames"></div>
@@ -286,6 +290,19 @@ async function loadFrames() {
   $("frames").innerHTML = lines.map(frameCard).join("");
 }
 
+const HOME_SCENE_LINE = /^- (\d{4}-\d{2}-\d{2})\((.)\) (\d{2}:\d{2}) · ([^·]+) · 장면 (C\d+) — (.+)$/gm;
+
+async function loadHomeStills() {
+  const response = await fetch("/api/scenes/home-cctv");
+  if (!response.ok) return;
+  const scenes = [...(await response.text()).matchAll(HOME_SCENE_LINE)];
+  if (scenes.length === 0) return;
+  $("homeStillsBlock").hidden = false;
+  $("homeStills").innerHTML = scenes.map(([, day, weekday, time, place, id, desc]) =>
+    `<div class="frame ${desc.includes("⚠") ? "warn" : ""}"><img loading="lazy" src="/stills/${id}.png" onerror="this.onerror=null;this.src='/stills/${id}.jpg'"><div><b>${id} · ${day.slice(5)}(${weekday}) ${time} · ${escapeHtml(place.trim())}</b><br>${escapeHtml(desc)}</div></div>`).join("");
+}
+
+loadHomeStills();
 loadSignals().then(loadTimeline);
 loadFrames();
 </script>

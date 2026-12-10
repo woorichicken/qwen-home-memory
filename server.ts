@@ -96,8 +96,15 @@ Bun.serve({
         return Response.json({ error: redact(String(error)) }, { status: 502 });
       }
     }
-    if (url.pathname === "/api/scenes/aihub167-fall") {
-      return new Response(Bun.file("corpus/scenes/aihub167-fall.md"), { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    const sceneFile = /^\/api\/scenes\/(aihub167-fall|home-cctv)$/.exec(url.pathname);
+    if (sceneFile) {
+      const file = Bun.file(`corpus/scenes/${sceneFile[1]}.md`);
+      return (await file.exists()) ? new Response(file, { headers: { "Content-Type": "text/plain; charset=utf-8" } }) : new Response("", { status: 404 });
+    }
+    const still = /^\/stills\/(C\d+\.(?:png|jpg))$/.exec(url.pathname);
+    if (still) {
+      const file = Bun.file(`data/stills/${still[1]}`);
+      return (await file.exists()) ? new Response(file) : new Response("not found", { status: 404 });
     }
     const frame = /^\/frames\/([a-z0-9-]+)\/(\d{4})\.jpg$/.exec(url.pathname);
     if (frame) {
