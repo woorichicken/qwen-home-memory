@@ -386,3 +386,4 @@
 .home-chat:has(#qMsg:not([hidden])) #sampleChips { display: none; }
 .home-vs-tech { color: var(--color-ink-3); font-size: var(--text-caption); line-height: var(--leading-caption); }
 .home-vs-tech code { font: inherit; }
+.home-file-row { cursor: pointer; }

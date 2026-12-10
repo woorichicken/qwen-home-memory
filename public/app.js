@@ -515,6 +515,19 @@ function renderConnect() {
   $("svcKakaoMeta").textContent = `메시지 ${s.kakaoLines}줄`;
   $("svcCallsMeta").textContent = `통화 ${s.calls}건`;
   $("svcDocsMeta").textContent = `문서 ${s.docs}개`;
+  const fileRow = (fav, label, ref) => `<div class="ds-file home-file-row" data-ref="${esc(ref)}" role="button"><span class="ds-fav">${fav}</span>${label}</div>`;
+  const when = (e) => `${e.day.slice(5)} ${e.at.slice(11, 16)}`;
+  $("callFiles").innerHTML = state.events.filter((e) => e.kind === "call").map((e) => fileRow("M4A", `${when(e)} ${esc(e.party ?? "통화")}`, e.ref)).join("");
+  const docsByFile = new Map();
+  state.events.filter((e) => e.kind === "doc" || e.kind === "visit").forEach((e) => {
+    const file = refParts(e.ref)[0];
+    const seen = docsByFile.get(file);
+    if (!seen) docsByFile.set(file, { first: e, last: e });
+    else seen.last = e;
+  });
+  $("docFiles").innerHTML = [...docsByFile.values()].map(({ first, last }) => first.kind === "visit"
+    ? fileRow("일지", `요양보호사 방문 일지 ${first.day.slice(5)}~${last.day.slice(5)}`, first.ref)
+    : fileRow("문서", `${esc(first.text)} ${first.day.slice(5)}`, first.ref)).join("");
   $("camRows").innerHTML = cameraPlaces().map((cam) => {
     const scenes = state.scenes.filter((x) => x.place === cam);
     const latest = scenes.at(-1);
