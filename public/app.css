@@ -48,3 +48,6 @@
 .app-frame figcaption { margin-top: var(--space-1); color: var(--color-ink-2); }
 .app-allframes { margin-top: var(--space-4); }
 .app-allframes summary { cursor: pointer; font-size: var(--text-footnote); color: var(--color-ink-2); }
+
+.home-agent-title { white-space: nowrap; }
+.app-engine { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

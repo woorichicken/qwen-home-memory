@@ -44,6 +44,8 @@ const DEMO_CACHE = process.env.DEMO_CACHE ?? "auto";
 const REACHABILITY_TTL_MS = 30_000;
 const REPLAY_SPEEDUP = 10;
 const REPLAY_MAX_GAP_MS = 150;
+const PLAYBACK_TARGET_MS = 25_000;
+const PLAYBACK_MAX_GAP_MS = 1_500;
 let reachability = { checkedAt: 0, ok: false };
 
 async function remoteReachable(): Promise<boolean> {
@@ -60,6 +62,40 @@ function cacheFile(question: string): string {
 }
 
 type RecordedEvent = { event: string; data: unknown; ms: number };
+type Recording = { question: string; recordedAt: string; host: string; events: RecordedEvent[] };
+type AskMode = "live" | "cache" | "replay";
+
+const recordedSeconds = (recording: Recording) => {
+  const done = recording.events.find((e) => e.event === "done")?.data as { seconds?: number } | undefined;
+  return done?.seconds ?? Math.round((recording.events.at(-1)?.ms ?? 0) / 1000);
+};
+
+async function replays() {
+  const files = [...new Bun.Glob(`${ANSWER_CACHE_DIR}/*.json`).scanSync()];
+  const recordings = await Promise.all(files.map(async (f) => (await Bun.file(f).json()) as Recording));
+  return recordings.map((r) => ({ question: r.question, recordedAt: r.recordedAt, host: r.host, seconds: recordedSeconds(r) }));
+}
+
+function playbackStream(recording: Recording): Response {
+  const originalSeconds = recordedSeconds(recording);
+  const lastMs = recording.events.at(-1)?.ms ?? 1;
+  const scale = PLAYBACK_TARGET_MS / lastMs;
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let previousMs = 0;
+      for (const { event, data, ms } of recording.events) {
+        await Bun.sleep(Math.min((ms - previousMs) * scale, PLAYBACK_MAX_GAP_MS));
+        previousMs = ms;
+        const replayed = event === "start"
+          ? { ...(data as object), host: `다시 보기 · ${recording.host} ${recording.recordedAt} 실행`, replay: { originalSeconds, recordedAt: recording.recordedAt, host: recording.host } }
+          : data && typeof data === "object" ? { ...(data as object), replayMs: ms } : data;
+        controller.enqueue(sse(event, replayed));
+      }
+      controller.close();
+    },
+  });
+  return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
+}
 
 function askStream(question: string, request: Request, forceCache: boolean): Response {
   const startedAt = Date.now();
@@ -214,11 +250,18 @@ Bun.serve({
     if (url.pathname === "/api/overview") return Response.json(await overview());
     const callAudio = /^\/calls\/(call-\d{8}-\d{4}\.m4a)$/.exec(url.pathname);
     if (callAudio) return new Response(Bun.file(`data/calls/${callAudio[1]}`), { headers: { "Content-Type": "audio/mp4" } });
+    if (url.pathname === "/api/replays") return Response.json(await replays());
     if (url.pathname === "/api/signals") return Response.json(detectSignals(await events()));
     if (url.pathname === "/api/ask") {
       const question = url.searchParams.get("q")?.trim();
       if (!question) return new Response("q is required", { status: 400 });
-      return askStream(question, request, url.searchParams.get("mode") === "cache");
+      const mode = (url.searchParams.get("mode") ?? "live") as AskMode;
+      if (mode === "replay") {
+        const recording = Bun.file(cacheFile(question));
+        if (!(await recording.exists())) return new Response("no recording for this question", { status: 404 });
+        return playbackStream(await recording.json() as Recording);
+      }
+      return askStream(question, request, mode === "cache");
     }
     if (url.pathname === "/api/summary") {
       try {
