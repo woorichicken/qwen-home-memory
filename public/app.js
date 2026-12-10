@@ -53,8 +53,8 @@ const row = ({ tile, tileClass = "", title, sub = "", meta = "", attrs = "", cls
   <span class="ds-row-text"><span class="ds-row-title">${title}</span>${sub ? `<span class="ds-row-sub">${sub}</span>` : ""}${meta ? `<span class="ds-row-meta">${meta}</span>` : ""}</span></div>`;
 
 function shot(scene, size = "") {
-  return `<figure class="home-shot ${size}${scene.warn ? " is-warn" : ""}" data-scene="${scene.id}">
-    <img src="/stills/${scene.id}.png" alt="장면 ${scene.id} ${esc(scene.place)} ${scene.day} ${scene.time}" loading="lazy" onerror="this.parentNode.classList.add('is-wait'); this.remove()">
+  return `<figure class="home-shot ${size}${scene.warn ? " is-warn" : ""}${scene.src ? "" : " is-wait"}" data-scene="${scene.id}">
+    ${scene.src ? `<img src="${scene.src}" alt="장면 ${scene.id} ${esc(scene.place)} ${scene.day} ${scene.time}" loading="lazy" onerror="this.parentNode.classList.add('is-wait'); this.remove()">` : ""}
     <span class="home-shot-wait">${scene.id} · ${esc(scene.place)}<br>그림 없음</span>
     <span class="home-shot-ai">AI 생성 연출</span>
     ${scene.warn ? '<span class="ds-chip ds-chip--err home-shot-warn">⚠ 주저앉음</span>' : ""}
@@ -71,7 +71,7 @@ const problems = {};
 
 function toScene(e) {
   const id = stillIdOf(e);
-  return { id, day: e.day.slice(5), dow: WEEKDAY[new Date(`${e.day}T12:00`).getDay()], time: e.at.slice(11, 16), place: (e.who ?? "").split(" CCTV")[0].trim(), text: e.text, warn: e.text.includes("⚠"), ref: e.ref };
+  return { id, day: e.day.slice(5), dow: WEEKDAY[new Date(`${e.day}T12:00`).getDay()], time: e.at.slice(11, 16), place: (e.who ?? "").split(" CCTV")[0].trim(), text: e.text, warn: e.text.includes("⚠"), ref: e.ref, src: e.media?.src ?? null };
 }
 
 function renderToday() {
@@ -238,8 +238,9 @@ function renderPublicVideo() {
 }
 
 function thumbForLine(path, line, event) {
+  if (event?.media?.src) return { src: event.media.src, label: event.media.label ?? event.label ?? "" };
   const still = /장면 (C\d+) —/.exec(line);
-  if (path.endsWith("home-cctv.md") && still) return { src: `/stills/${still[1]}.png`, label: still[1] };
+  if (path.endsWith("home-cctv.md") && still) { const sc = sceneById(still[1]); return sc?.src ? { src: sc.src, label: still[1] } : null; }
   const clip = /CCTV 영상 (C\d+) \[\+(\d+)초\]/.exec(line) ?? (event && /(C\d+) 영상 \+(\d+)초/.exec(event.label ?? ""));
   if (clip) return { src: `/frames/home-${clip[1]}/${clip[2].padStart(4, "0")}.jpg`, label: `${clip[1]} +${clip[2]}초` };
   const video = /^- \[(\d{2}):(\d{2})\]/.exec(line) ?? (event && /시험 영상 (\d{2}):(\d{2})/.exec(event.label ?? ""));
