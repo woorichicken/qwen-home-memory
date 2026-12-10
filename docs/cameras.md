@@ -21,7 +21,7 @@
 | 제조사 | Wyze | 로컬 RTSP 만(별도 펌웨어, 유지 약속 없음) | Cam v2/v3/Pan 전용 RTSP 펌웨어. 개발자 API 키 발급은 있으나 프레임 엔드포인트 문서는 못 찾음 | API Key ID + Key | 확인 못 함 | [Wyze Cam RTSP](https://support.wyze.com/hc/en-us/articles/360026245231-Wyze-Cam-RTSP) · [API Key](https://support.wyze.com/hc/en-us/articles/16129834216731-Creating-an-API-Key) |
 | 제조사 | Xiaomi (Mi Home 카메라) | 없음 | C300 공식 FAQ: ONVIF·RTSP 미지원(검색 요약, 원문 403). 앱·PC 클라이언트만 | — | 예(mi.com/kr) | [C300 FAQ](https://www.mi.com/global/support/faq/details/KA-515565/) · [mi.com/kr](https://www.mi.com/kr/product-list/home-security/security-cameras/) |
 | 제조사 | Eufy | 로컬 RTSP 만(모델 한정) | 앱 NAS(RTSP) 설정 → 카메라별 RTSP 주소. 이벤트 모드면 이벤트 중에만 열림 | Basic/Digest, 랜덤 계정 | 확인 못 함 | [RTSP/NAS 설정](https://service.eufy.com/article-description/Device-NAS-RTSP-Configuration-Guide) |
-| 제조사 | Reolink | 공식 API 있음(기기 로컬) | 스냅샷 `http://<ip>/cgi-bin/api.cgi?cmd=Snap&channel=0` · RTSP `rtsp://<ip>:554/Preview_01_main` | URL 계정 | KR 스토어 경로 있음, 배송은 확인 못 함 | [Snap](https://support.reolink.com/articles/360007011233-How-to-Capture-Live-JPEG-Image-of-Reolink-Cameras-via-Web-Browsers/) · [RTSP](https://support.reolink.com/articles/900000630706-Introduction-to-RTSP/) |
+| 제조사 | Reolink | 공식 API 있음(기기 로컬) | 스냅샷 `http://<ip>/cgi-bin/api.cgi?cmd=Snap&channel=0` · RTSP `rtsp://<user>:<pw>@<ip>:554/Preview_<채널>_<main|sub>` | URL 계정 | KR 스토어 경로 있음, 배송은 확인 못 함 | [Snap](https://support.reolink.com/articles/360007011233-How-to-Capture-Live-JPEG-Image-of-Reolink-Cameras-via-Web-Browsers/) · [RTSP](https://support.reolink.com/articles/900000630706-Introduction-to-RTSP/) |
 | 국내 | ipTIME 홈캠 | 로컬 RTSP 만 | 앱 「하드디스크 녹화기(RTSP)」 켜기 → `rtsp://admin:<RTSP비번>@<IP>:554/onvif1`. C300E·C400G·C500G·C400GS·C500GS·C500-Outdoor | admin + RTSP 전용 비번 | 예 | [FAQ 26651](https://iptime.com/support/faq/26651) |
 | 국내 | 이지피스(EZ-PEACE) 홈캠 | 없음 | 공식 매뉴얼에서 RTSP/API 언급 못 찾음(사이트 robots 판정 실패로 열지 않음) | — | 확인 못 함 | 공식 문서 못 찾음 |
 | 국내 | LG U+ 맘카·홈CCTV | 없음 | 전용 앱 중심, RTSP/개발자 API 언급 없음 | — | 예 | [맘카](https://www.lguplus.com/smart-home/device/IOT1000014) |
@@ -30,7 +30,9 @@
 | 플랫폼 | Samsung SmartThings | 공식 API 있음(명령 상세 확인 못 함) | 카메라 capability(Image Capture · Video Stream · WebRTC) 이름 확인. 상태 `GET /v1/devices/{id}/components/{c}/capabilities/{cap}/status` | 문서 확인 못 함 | 확인 못 함 | [Device Handler Types](https://developer.smartthings.com/docs/devices/cloud-connected/device-handler-types) |
 | 플랫폼 | Home Assistant | 공식 API 있음(통합 허브) | REST `GET /api/camera_proxy/<entity_id>`(JPEG 1장) · `camera.snapshot`. 입력은 generic camera(스냅샷 URL + RTSP) · ONVIF 통합 | REST 는 Authorization 헤더 토큰 · generic 은 basic/digest | 해당 없음(소프트웨어) | [camera](https://www.home-assistant.io/integrations/camera/) · [REST API](https://developers.home-assistant.io/docs/api/rest/) · [ONVIF](https://www.home-assistant.io/integrations/onvif/) |
 
-판정 합계: 표준 3 · 공식 API 있음 7(Hikvision · Dahua · Nest · Ring · Reolink · SmartThings · Home Assistant) · 로컬 RTSP 만 4(Tapo · Wyze · Eufy · ipTIME) · 없음 6(Arlo · Xiaomi · 이지피스 · LG U+ · KT · ADT캡스).
+원문을 직접 못 읽고 공식 도메인의 검색 요약에 기댄 칸: ONVIF `GetStreamUri`·`GetSnapshotUri` 정의 위치 · Hikvision 스냅샷 경로 · Wyze v3 펌웨어 · Xiaomi C300(403).
+
+판정 합계: 표준 3 · 공식 API 있음 7(Hikvision · Dahua · Nest · Ring · Reolink · SmartThings · Home Assistant) · 로컬 RTSP 만 4(Tapo · Wyze · Eufy · ipTIME) · 없음 6(Xiaomi 는 공식 FAQ 가 미지원이라 답함 · Arlo · 이지피스 · LG U+ · KT · ADT캡스 는 공식 문서에서 못 찾음).
 
 **가장 넓게 붙는 길** — ① RTSP 주소 하나(Tapo·ipTIME·Reolink·Hikvision·Eufy·Dahua 가 모두 낸다)에서 1장 캡처, ② ONVIF 카메라는 `GetSnapshotUri` 로 JPEG 직접, ③ 여러 제조사를 한 번에 모으려면 Home Assistant `/api/camera_proxy`. 국내 통신사 홈캠 3종(LG U+·KT·ADT캡스)과 Xiaomi 는 공식 경로가 없어 지금은 붙일 수 없다.
 
@@ -52,13 +54,13 @@
 | 닫힌 포트 | `rtsp://127.0.0.1:8555/cam` | exit 195(-61) · 0.03초 · `Connection refused` |
 | 카메라 2대 동시 | `cam-bath`(C7) · `cam-kitchen`(C3) 동시 캡처 | 둘 다 같은 초(16:57:49)에 1장씩 받음(36KB · 44KB) |
 
-RTSP 주소 하나에서 색인·검색까지 **약 13초**(캡처 1.1 + VL 2.8 + 색인 5.8 + 확인 2.4 + 큐). 캡처는 카메라 GOP 에 묶인다 — 키프레임 간격이 긴 카메라는 캡처가 그만큼 늦다. 오류는 0.03초 안에 종료코드로 갈린다(404=8 · 연결 거부=195). 단 스트림이 열린 뒤 프레임이 안 오는 경우는 끝나지 않으므로 `-timeout` 또는 호출 쪽 시간 제한이 꼭 필요하다.
+RTSP 주소 하나에서 색인·검색까지 **약 13초**(캡처 1.1 + VL 2.8 + 색인 5.8 + 확인 2.4 + 큐). 캡처는 카메라 GOP 에 묶인다 — 키프레임 간격이 긴 카메라는 캡처가 그만큼 늦다. 오류는 0.03초 안에 종료코드로 갈린다(404=8 · 연결 거부=195). 스트림이 열린 뒤 프레임이 안 오는 경우는 시험하지 않았다 — 권고: `-timeout` 과 호출 쪽 시간 제한을 둘 다 둔다.
 
 시험이 끝난 뒤 mediamtx·송출 ffmpeg 는 PID 로 내렸고 8554 는 닫힘을 확인했다.
 
 ONVIF 기기 찾기(WS-Discovery)는 시도하지 않았다(시뮬레이터 없음).
 
-같은 RTSP 에서 뽑은 다른 프레임도 넣었다: PNG 804c5285 는 「⚠ 주저앉음」 장면 C14 를 썼으나 처음엔 verify 실패 → 빌드 c7c0918(검증 질의를 장면 표지로) 뒤 PNG f3018995 done · 찾음. 즉 RTSP 프레임 3장 모두 장면 글 · 색인까지 됐고, 찾기는 고친 뒤 모두 통과.
+같은 RTSP 에서 뽑은 다른 프레임도 넣었다: PNG 804c5285 는 「⚠ 주저앉음」 장면 C14 를 썼으나 처음엔 verify 실패 → 빌드 c7c0918(검증 질의를 장면 표지로) 뒤 PNG f3018995 done · 찾음. f3018995 는 「서 있음」 프레임이라 낙상 글의 찾기는 따로 확인했다: 파일에서 뽑은 C7 +5초 프레임(`ffmpeg -ss 5 -i data/clips/C7.mp4 -frames:v 1`, RTSP 아님)을 PNG 로 넣은 ffc221bd 가 장면 C17 「⚠ 주저앉음 …」 · 색인 9초 · `foundInIndex: true`. 빌드 재시험 f8caa95c 도 done.
 
 ## 3. 다음 단계 제안 — `/api/cameras/rtsp-test` (빌드 결정 12-10 16:55: 오늘은 안 만든다 — 사설망 제한·비번 가림·시간 제한을 시험까지 끝낼 시간이 없음)
 
