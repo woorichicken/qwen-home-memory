@@ -90,7 +90,7 @@ function renderToday() {
   const took = (m) => m ? `${m.at.slice(11, 16)}` : "기록 없음";
   $("hello").textContent = `오늘 ${dayLabel(d.today)} 엄마는 아침 약(${took(morning)})${evening ? `과 저녁 약(${took(evening)})을 모두` : "을"} 드셨다고 가족방에 답하셨어요. 이번 주에는 평소와 다른 신호가 빨강 ${bySev("red").length}개 · 주황 ${bySev("orange").length}개 있어요.`;
   const medRow = (label, m) => m
-    ? row({ tile: icon("pill"), tileClass: "ds-tile--ok", title: `${label} · 먹었다`, sub: `엄마 「${esc(m.text)}」`, meta: `${m.at.slice(11, 16)} · 카톡 가족방`, attrs: `data-ref="${esc(m.ref)}" role="button"` })
+    ? row({ tile: `<img src="${KIND_LOGO.kakao}" alt="카카오톡">`, tileClass: "home-tile-logo", title: `${label} · 먹었다`, sub: `엄마 「${esc(m.text)}」`, meta: `${m.at.slice(11, 16)} · 카톡 가족방`, attrs: `data-ref="${esc(m.ref)}" role="button"` })
     : row({ tile: icon("pill"), tileClass: "ds-tile--warn", title: `${label} · 기록 없음`, sub: "가족방에서 답을 못 찾았어요" });
   $("meds").innerHTML = medRow("아침 약", morning) + medRow("저녁 약", evening);
   const c = d.lastCall;
