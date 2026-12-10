@@ -542,6 +542,7 @@ function applyServiceName() {
 
 function show(view) {
   const n = Number(view) || view;
+  if ($("app").dataset.view !== String(n === 4 ? 3 : n)) $("app").removeAttribute("data-panel-open");
   $("app").dataset.view = String(n === 4 ? 3 : n);
   document.querySelectorAll("[data-step]").forEach((li) => li.classList.toggle("is-on", li.dataset.step === view));
   document.querySelectorAll("[data-go]").forEach((a) => a.classList.toggle("is-active", Number(a.dataset.go) === (n === 4 ? 3 : n)));
@@ -556,7 +557,7 @@ document.addEventListener("click", (e) => {
   if (cite) { openCite(cite.dataset.cite); return; }
   const svc = e.target.closest("[data-svc]");
   if (svc && svc.id !== "connect") { $("connect").dataset.svc = svc.dataset.svc; document.querySelectorAll(".home-svc").forEach((b) => b.classList.toggle("is-active", b === svc)); return; }
-  if (e.target.closest("#srcToggle")) { $("app").toggleAttribute("data-panel-open"); return; }
+  if (e.target.closest(".home-src-toggle")) { $("app").toggleAttribute("data-panel-open"); return; }
   const pick = e.target.closest("[data-pick]");
   if (pick?.dataset.pick) { state.currentSignal = pick.dataset.pick; renderSignals(); }
   const askChip = e.target.closest("[data-ask]");
