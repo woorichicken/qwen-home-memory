@@ -82,15 +82,22 @@ async function callEvents(): Promise<HomeEvent[]> {
   return events;
 }
 
+const SCENE_FILES = [
+  { file: `${CORPUS}/scenes/home-cctv.md`, origin: "Qwen VL · 연출 그림" },
+  { file: `${CORPUS}/scenes/home-cctv-staged.md`, origin: "연출 글 · 영상 대기" },
+];
+
 async function sceneEvents(): Promise<HomeEvent[]> {
-  const file = `${CORPUS}/scenes/home-cctv-staged.md`;
   const events: HomeEvent[] = [];
-  (await readLines(file)).forEach((line, index) => {
-    const scene = SCENE_LINE.exec(line);
-    if (!scene) return;
-    const [, day, time, place, id, text] = scene;
-    events.push({ at: `${day}T${time}`, day, kind: "scene", who: `${place.trim()} · ${id}`, text, ref: `${file}:${index + 1}` });
-  });
+  for (const { file, origin } of SCENE_FILES) {
+    if (!(await Bun.file(file).exists())) continue;
+    (await readLines(file)).forEach((line, index) => {
+      const scene = SCENE_LINE.exec(line);
+      if (!scene) return;
+      const [, day, time, place, id, text] = scene;
+      events.push({ at: `${day}T${time}`, day, kind: "scene", who: `${place.trim()} · ${id} (${origin})`, text, ref: `${file}:${index + 1}` });
+    });
+  }
   return events;
 }
 

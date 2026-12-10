@@ -3,7 +3,14 @@ const OUTPUT_FILE = "corpus/scenes/home-cctv-staged.md";
 const SCENE_ROW = /^\| (C\d+) \| (\d{2})-(\d{2})\((.)\) (\d{2}:\d{2}) \| ([^|]+) \| [^|]+ \| ([^|]+) \|/;
 const STORY_YEAR = "2026";
 
-const rows = (await Bun.file(STORY_FILE).text()).split("\n").map((line) => SCENE_ROW.exec(line)).filter((m) => m !== null);
+const VL_SCENES_FILE = "corpus/scenes/home-cctv.md";
+const VL_SCENE_ID = /장면 (C\d+) —/;
+const vlFile = Bun.file(VL_SCENES_FILE);
+const describedByVl = new Set(
+  (await vlFile.exists() ? await vlFile.text() : "").split("\n").map((l) => VL_SCENE_ID.exec(l)?.[1]).filter(Boolean),
+);
+const rows = (await Bun.file(STORY_FILE).text()).split("\n").map((line) => SCENE_ROW.exec(line)).filter((m) => m !== null)
+  .filter((m) => !describedByVl.has(m[1]));
 
 const lines = rows.map(([, id, month, day, weekday, time, place, what]) =>
   `- ${STORY_YEAR}-${month}-${day}(${weekday}) ${time} · ${place.trim()} CCTV · 장면 ${id} — ${what.trim()}`,
@@ -23,4 +30,4 @@ const markdown = [
 ].join("\n");
 
 await Bun.write(OUTPUT_FILE, markdown);
-console.log(`${rows.length} staged scenes → ${OUTPUT_FILE}`);
+console.log(`${rows.length} staged scenes → ${OUTPUT_FILE} (skipped ${describedByVl.size} described by Qwen VL)`);
