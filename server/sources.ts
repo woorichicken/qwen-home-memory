@@ -1,0 +1,129 @@
+import { readdir } from "node:fs/promises";
+
+export type SourceKind = "kakao" | "call" | "scene" | "visit" | "doc";
+
+export type HomeEvent = {
+  at: string;
+  day: string;
+  kind: SourceKind;
+  who?: string;
+  text: string;
+  ref: string;
+};
+
+const CORPUS = "corpus";
+const STORY_YEAR = 2026;
+const NOON_HOUR = 12;
+
+const KAKAO_FILE = `${CORPUS}/kakao/가족방.txt`;
+const KAKAO_DATE = /^-+ (\d{4})년 (\d{1,2})월 (\d{1,2})일/;
+const KAKAO_LINE = /^\[([^\]]+)\] \[(오전|오후) (\d{1,2}):(\d{2})\] (.+)$/;
+
+const CALL_HEADER = /^# 가족 통화 받아쓰기 — (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/;
+const CALL_NOTICE = /^가상 데모 자료입니다\.[^.]*\.\s*/;
+
+const SCENE_LINE = /^- (\d{4}-\d{2}-\d{2})\(.\) (\d{2}:\d{2}) · ([^·]+) · 장면 (C\d+) — (.+)$/;
+
+const VISIT_FILE = `${CORPUS}/docs/요양보호사-방문일지-1201-1207.md`;
+const VISIT_ROW = /^\| (\d{2})-(\d{2})\(.\) \| (\d{2}:\d{2})~[^|]* \| ([^|]*) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$/;
+
+const DOC_DATE_IN_NAME = /(\d{4})(\d{2})(\d{2})\.md$/;
+const DOC_DEFAULT_TIME = "09:30";
+
+const pad = (n: number | string) => String(n).padStart(2, "0");
+const stripMarkdown = (text: string) => text.replace(/\*\*/g, "").trim();
+
+async function readLines(path: string): Promise<string[]> {
+  return (await Bun.file(path).text()).split("\n");
+}
+
+async function kakaoEvents(): Promise<HomeEvent[]> {
+  const events: HomeEvent[] = [];
+  let day = "";
+  (await readLines(KAKAO_FILE)).forEach((line, index) => {
+    const date = KAKAO_DATE.exec(line);
+    if (date) {
+      day = `${date[1]}-${pad(date[2])}-${pad(date[3])}`;
+      return;
+    }
+    const message = KAKAO_LINE.exec(line);
+    if (!message || !day) return;
+    const [, who, meridiem, hourText, minute, text] = message;
+    const hour12 = Number(hourText) % NOON_HOUR;
+    const hour = meridiem === "오후" ? hour12 + NOON_HOUR : hour12;
+    events.push({ at: `${day}T${pad(hour)}:${minute}`, day, kind: "kakao", who, text, ref: `${KAKAO_FILE}:${index + 1}` });
+  });
+  return events;
+}
+
+async function callEvents(): Promise<HomeEvent[]> {
+  const dir = `${CORPUS}/calls`;
+  const events: HomeEvent[] = [];
+  for (const file of (await readdir(dir)).filter((f) => f.endsWith(".md")).sort()) {
+    const lines = await readLines(`${dir}/${file}`);
+    const header = lines.map((l) => CALL_HEADER.exec(l)).find(Boolean);
+    if (!header) continue;
+    const transcript = lines.filter((l) => l && !l.startsWith(">") && !l.startsWith("#") && !l.startsWith("- ")).join(" ");
+    const lastLine = lines.findLastIndex((l) => l.trim().length > 0);
+    events.push({
+      at: `${header[1]}T${header[2]}`,
+      day: header[1],
+      kind: "call",
+      who: "통화(Qwen 받아쓰기)",
+      text: transcript.replace(CALL_NOTICE, ""),
+      ref: `${dir}/${file}:${lastLine + 1}`,
+    });
+  }
+  return events;
+}
+
+async function sceneEvents(): Promise<HomeEvent[]> {
+  const file = `${CORPUS}/scenes/home-cctv-staged.md`;
+  const events: HomeEvent[] = [];
+  (await readLines(file)).forEach((line, index) => {
+    const scene = SCENE_LINE.exec(line);
+    if (!scene) return;
+    const [, day, time, place, id, text] = scene;
+    events.push({ at: `${day}T${time}`, day, kind: "scene", who: `${place.trim()} · ${id}`, text, ref: `${file}:${index + 1}` });
+  });
+  return events;
+}
+
+async function visitEvents(): Promise<HomeEvent[]> {
+  const events: HomeEvent[] = [];
+  (await readLines(VISIT_FILE)).forEach((line, index) => {
+    const row = VISIT_ROW.exec(line);
+    if (!row) return;
+    const [, month, date, time, bloodPressure, meal, outing, note] = row;
+    const day = `${STORY_YEAR}-${month}-${date}`;
+    const text = `혈압 ${stripMarkdown(bloodPressure)} · ${stripMarkdown(meal)} · 외출: ${stripMarkdown(outing)} · ${stripMarkdown(note)}`;
+    events.push({ at: `${day}T${time}`, day, kind: "visit", who: "요양보호사 일지", text, ref: `${VISIT_FILE}:${index + 1}` });
+  });
+  return events;
+}
+
+async function docEvents(): Promise<HomeEvent[]> {
+  const dir = `${CORPUS}/docs`;
+  const events: HomeEvent[] = [];
+  for (const file of (await readdir(dir)).sort()) {
+    const date = DOC_DATE_IN_NAME.exec(file);
+    if (!date) continue;
+    const lines = await readLines(`${dir}/${file}`);
+    const titleIndex = lines.findIndex((l) => l.startsWith("# "));
+    const day = `${date[1]}-${date[2]}-${date[3]}`;
+    events.push({
+      at: `${day}T${DOC_DEFAULT_TIME}`,
+      day,
+      kind: "doc",
+      who: "진료·약 문서",
+      text: lines[titleIndex]?.replace(/^# /, "") ?? file,
+      ref: `${dir}/${file}:${titleIndex + 1}`,
+    });
+  }
+  return events;
+}
+
+export async function loadEvents(): Promise<HomeEvent[]> {
+  const groups = await Promise.all([kakaoEvents(), callEvents(), sceneEvents(), visitEvents(), docEvents()]);
+  return groups.flat().sort((a, b) => a.at.localeCompare(b.at));
+}
