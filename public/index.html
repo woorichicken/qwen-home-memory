@@ -190,7 +190,8 @@ function ask(question) {
       return;
     }
     progressLine = undefined;
-    append(`[${seconds}s] ${escapeHtml(d.type ?? "event")}`, "done");
+    const label = d.type === "revision" ? `revision(${d.revision?.op}) — ${d.revision?.reason ?? ""}` : d.type === "preliminary" ? "preliminary answer" : d.answer ? "final answer" : (d.type ?? "event");
+    append(`[${seconds}s] ${escapeHtml(label)}`, "done");
     const response = d.response ?? d;
     if (response.answer) {
       $("answer").innerHTML = `<div class="tag">${d.type === "preliminary" ? "먼저 찾은 답 — 에이전트가 더 확인하는 중" : "최종 답"} · ${seconds}초</div>` + renderAnswer(response.answer);
