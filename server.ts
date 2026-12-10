@@ -325,7 +325,10 @@ function cameras(all: HomeEvent[]) {
     const place = (e.who ?? "").split(" · ")[0].replace(/ CCTV$/, "").trim();
     byPlace.set(place, [...(byPlace.get(place) ?? []), e]);
   }
-  return [...byPlace].map(([place, scenes]) => ({ place, scenes: scenes.length, lastAt: scenes.at(-1)!.at, stillId: STILL_ID.exec(scenes.at(-1)!.who ?? "")?.[1] ?? null }));
+  return Promise.all([...byPlace].map(async ([place, scenes]) => {
+    const stillId = STILL_ID.exec(scenes.at(-1)!.who ?? "")?.[1] ?? null;
+    return { place, scenes: scenes.length, lastAt: scenes.at(-1)!.at, stillId, still: stillId ? await stillPath(stillId) : null };
+  }));
 }
 
 const KAKAO_MESSAGE_LINE = /^\[[^\]]+\] \[(오전|오후)/;
@@ -348,7 +351,7 @@ async function overview() {
   return {
     today: timeline.today,
     week: { from: timeline.weekFrom, to: timeline.today, days: timeline.days },
-    cameras: cameras(all),
+    cameras: await cameras(all),
     index: await lastIndexedAt(),
     sourcesLast: Object.fromEntries(["kakao", "call", "doc", "scene", "visit"].map((kind) => [kind, all.filter((e) => e.kind === kind).at(-1)?.at ?? null])),
     sources: {
@@ -360,7 +363,7 @@ async function overview() {
     },
     signals: { total: signals.length, red: signals.filter((s) => s.severity === "red").length, titles: signals.map((s) => ({ title: s.title, severity: s.severity })) },
     meds: todayMeds(today.filter((e) => e.kind === "kakao")),
-    lastScene: lastScene ? { ...lastScene, stillId: STILL_ID.exec(lastScene.who ?? "")?.[1] ?? STILL_ID.exec(lastScene.text)?.[1] } : null,
+    lastScene: lastScene ? { ...lastScene, stillId: STILL_ID.exec(lastScene.who ?? "")?.[1] ?? STILL_ID.exec(lastScene.text)?.[1], media: await mediaFor(lastScene) } : null,
     lastCall: lastCall ? { ...lastCall, audio: lastCall.ref.replace(/^corpus\/calls\/(.+)\.md:\d+$/, "/calls/$1.m4a") } : null,
   };
 }
@@ -424,7 +427,7 @@ Bun.serve({
       const file = Bun.file(`public/assets/capybara/${capybara[1]}`);
       return (await file.exists()) ? new Response(file) : new Response("not found", { status: 404 });
     }
-    if (url.pathname === "/api/events") return Response.json(await events());
+    if (url.pathname === "/api/events") return Response.json(await Promise.all((await events()).map(async (e) => (e.kind === "scene" || e.kind === "video" ? { ...e, media: await mediaFor(e) } : e))));
     if (url.pathname === "/api/overview") return Response.json(await overview());
     const callAudio = /^\/calls\/(call-\d{8}-\d{4}\.m4a)$/.exec(url.pathname);
     if (callAudio) {
