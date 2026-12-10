@@ -9,13 +9,13 @@
 
 | 분류 | 대상 | 판정 | 방식 · 무엇으로 프레임/클립을 받나 | 인증 | 한국 판매 | 출처(공식) |
 |---|---|---|---|---|---|---|
-| 표준 | RTSP (RFC 2326 → RFC 7826) | 표준 | DESCRIBE/SETUP/PLAY 로 스트림 수신. 정지 프레임 명령은 없어 디코드 후 1장 캡처(우리 실측: ffmpeg `-frames:v 1`) | 기기 계정(URL 또는 Digest) | 해당 없음 | [RFC 7826](https://www.rfc-editor.org/rfc/rfc7826) |
+| 표준 | RTSP (RFC 2326 → RFC 7826) | 표준 | DESCRIBE/SETUP/PLAY 로 스트림 수신. 정지 프레임 명령은 없어 디코드 후 1장 캡처(우리 실측: ffmpeg `-frames:v 1`) | 확인 못 함 | 해당 없음 | [RFC 7826](https://www.rfc-editor.org/rfc/rfc7826) |
 | 표준 | ONVIF Profile S | 표준 | Media 서비스 `GetStreamUri`(RTSP 주소) · `GetSnapshotUri`(HTTP GET → JPEG). Profile S 는 폐기 진행 중(적합성 제출 마감 2027-03-31) | 기기 계정 | 해당 없음 | [Profile S](https://www.onvif.org/profiles/profile-s/) · [Media 명세](https://www.onvif.org/specs/srv/media/ONVIF-Media-Service-Spec.pdf) |
 | 표준 | ONVIF Profile T | 표준 | Media2 `GetStreamUri` · `GetSnapshotUri`. H.264/H.265·HTTPS 스트리밍 | 기기 계정 | 해당 없음 | [Profile T](https://www.onvif.org/profiles/profile-t/) · [Media2 명세](https://www.onvif.org/specs/srv/media/ONVIF-Media2-Service-Spec.pdf) |
 | 제조사 | Hikvision ISAPI | 공식 API 있음(기기 로컬) | RTSP `rtsp://<host>/ISAPI/Streaming/channels/101`(채널×100+스트림) · 스냅샷 `/ISAPI/Streaming/channels/1/picture` (PDF 요약 기준, 원문 미열람) | 기기 계정 | 한국어 사이트 있음, 판매는 확인 못 함 | [RTSP](http://enpinfo.hikvision.com/unzip/20201110210551_77443_doc/GUID-515FF2B5-5E01-4F03-8B81-4CA5BD621965.html) · [3rd Party Integration](https://www.hikvision.com/content/dam/hikvision/vn/webinar/Thang3_Hikvision_Tich_Hop_He_Thong_Overview-of-3rd-Party-Integration.pdf) |
 | 제조사 | Dahua | 공식 API 있음(사양 표기) | 사양에 「ONVIF Profile S/G/T · CGI · SDK」. `snapshot.cgi` 공식 문서는 못 찾음 → ONVIF 경로로 붙인다 | 확인 못 함 | 예(한국 법인) | [NVR 사양](https://www.dahuatech.com/products/network-products/network-recorders/wizmind-series/nvr5-xi/nvr5832h-xi) · [한국 사이트](https://www.dahuasecurity.com/kr/support/DownloadCenter) |
 | 제조사 | TP-Link Tapo | 로컬 RTSP 만(+ONVIF) | `rtsp://<IP>:554/stream1`(고화질) · `stream2`(저화질), ONVIF 포트 2020. 배터리 모델은 대체로 불가 | Tapo 앱에서 만든 「카메라 계정」 | 예 | [Tapo KR FAQ](https://www.tapo.com/kr/faq/724/) · [FAQ 2680](https://www.tp-link.com/us/support/faq/2680/) |
-| 제조사 | Google Nest (SDM API) | 공식 API 있음(클라우드, 제약 큼) | `GenerateWebRtcStream`(신형) · `GenerateRtspStream`(레거시만), 세션 5분 · `CameraEventImage.GenerateImage`(이벤트 후 30초 안) | OAuth + Device Access 등록 US$5 | 확인 못 함 | [Live Stream](https://developers.google.com/nest/device-access/traits/device/camera-live-stream) · [Event Image](https://developers.google.com/nest/device-access/traits/device/camera-event-image) · [지원 기기](https://developers.google.com/nest/device-access/supported-devices) |
+| 제조사 | Google Nest (SDM API) | 공식 API 있음(클라우드, 제약 큼) | `GenerateWebRtcStream`(신형) · `GenerateRtspStream`(레거시만), 세션 5분 · `CameraEventImage.GenerateImage`(이벤트 후 30초 안) | Partner Connections 에서 기기별 권한 · Device Access 등록 US$5 | 확인 못 함 | [Live Stream](https://developers.google.com/nest/device-access/traits/device/camera-live-stream) · [Event Image](https://developers.google.com/nest/device-access/traits/device/camera-event-image) · [지원 기기](https://developers.google.com/nest/device-access/supported-devices) |
 | 제조사 | Ring | 공식 API 있음(파트너 승인제) | developer.ring.com: 라이브 영상(WebRTC WHEP · RTSP) · 모션/초인종 웹훅. 스냅샷 언급 없음 | 사용자 승인 → Bearer 토큰, 개발자 인증 필요 | 확인 못 함 | [Ring Developer](https://developer.ring.com/) · [타사 앱 데이터](https://ring.com/support/articles/2be4d/Understanding-how-third-party-developer-apps-use-your-data) |
 | 제조사 | Arlo | 없음 | RTSP·ONVIF·API 공식 문서 못 찾음 | — | 확인 못 함 | 공식 문서 못 찾음 |
 | 제조사 | Wyze | 로컬 RTSP 만(별도 펌웨어, 유지 약속 없음) | Cam v2/v3/Pan 전용 RTSP 펌웨어. 개발자 API 키 발급은 있으나 프레임 엔드포인트 문서는 못 찾음 | API Key ID + Key | 확인 못 함 | [Wyze Cam RTSP](https://support.wyze.com/hc/en-us/articles/360026245231-Wyze-Cam-RTSP) · [API Key](https://support.wyze.com/hc/en-us/articles/16129834216731-Creating-an-API-Key) |
@@ -28,7 +28,7 @@
 | 국내 | KT 기가 IoT 홈캠 | 없음 | 앱 모니터링 + 텔레캅 출동. 프로토콜·API 언급 없음 | — | 예 | [KT 홈캠](https://shop.kt.com/iot/prodGigaIotHomecam.do) |
 | 국내 | ADT캡스 홈캠(SK쉴더스, 「SKT 계열」) | 없음 | 앱 시청 중심. RTSP/ONVIF 언급 없음 | — | 예 | [캡스홈 CCTV](https://www.skshieldus.com/kor/service/home/capshome/adt-caps-home-cctv.do) |
 | 플랫폼 | Samsung SmartThings | 공식 API 있음(명령 상세 확인 못 함) | 카메라 capability(Image Capture · Video Stream · WebRTC) 이름 확인. 상태 `GET /v1/devices/{id}/components/{c}/capabilities/{cap}/status` | 문서 확인 못 함 | 확인 못 함 | [Device Handler Types](https://developer.smartthings.com/docs/devices/cloud-connected/device-handler-types) |
-| 플랫폼 | Home Assistant | 공식 API 있음(통합 허브) | REST `GET /api/camera_proxy/<entity_id>`(JPEG 1장) · `camera.snapshot`. 입력은 generic camera(스냅샷 URL + RTSP) · ONVIF 통합 | 장기 액세스 토큰 | 해당 없음(소프트웨어) | [camera](https://www.home-assistant.io/integrations/camera/) · [REST API](https://developers.home-assistant.io/docs/api/rest/) · [ONVIF](https://www.home-assistant.io/integrations/onvif/) |
+| 플랫폼 | Home Assistant | 공식 API 있음(통합 허브) | REST `GET /api/camera_proxy/<entity_id>`(JPEG 1장) · `camera.snapshot`. 입력은 generic camera(스냅샷 URL + RTSP) · ONVIF 통합 | REST 는 Authorization 헤더 토큰 · generic 은 basic/digest | 해당 없음(소프트웨어) | [camera](https://www.home-assistant.io/integrations/camera/) · [REST API](https://developers.home-assistant.io/docs/api/rest/) · [ONVIF](https://www.home-assistant.io/integrations/onvif/) |
 
 판정 합계: 표준 3 · 공식 API 있음 7(Hikvision · Dahua · Nest · Ring · Reolink · SmartThings · Home Assistant) · 로컬 RTSP 만 4(Tapo · Wyze · Eufy · ipTIME) · 없음 6(Arlo · Xiaomi · 이지피스 · LG U+ · KT · ADT캡스).
 
@@ -50,9 +50,11 @@
 
 RTSP 주소 하나에서 색인·검색까지 **약 13초**(캡처 1.1 + VL 2.8 + 색인 5.8 + 확인 2.4 + 큐). 캡처는 카메라 GOP 에 묶인다 — 키프레임 간격이 긴 카메라는 캡처가 그만큼 늦다.
 
-ONVIF 기기 찾기(WS-Discovery)는 시험해 보지 않았다. 공개 ONVIF 시뮬레이터를 이번 시간 안에 받아 띄우지 못했다.
+ONVIF 기기 찾기(WS-Discovery)는 시도하지 않았다(시뮬레이터 없음).
 
-## 3. 빌드에 제안 — `/api/cameras/rtsp-test` (구현은 빌드 세션이 정한다)
+같은 RTSP 에서 뽑은 다른 프레임도 넣었다: PNG 804c5285 는 「⚠ 주저앉음」 장면 C14 를 썼으나 처음엔 verify 실패 → 빌드 c7c0918(검증 질의를 장면 표지로) 뒤 PNG f3018995 done · 찾음. 즉 RTSP 프레임 3장 모두 장면 글 · 색인까지 됐고, 찾기는 고친 뒤 모두 통과.
+
+## 3. 다음 단계 제안 — `/api/cameras/rtsp-test` (빌드 결정 12-10 16:55: 오늘은 안 만든다 — 사설망 제한·비번 가림·시간 제한을 시험까지 끝낼 시간이 없음)
 
 - 받는 것: `{ url: "rtsp://…", place: "욕실 앞" }` (POST JSON). 비밀번호가 든 URL 은 서버 로그·응답에 남기지 않는다(`redact`).
 - 하는 일: `ffmpeg -nostdin -rtsp_transport tcp -i <url> -frames:v 1 -f image2 -` 로 JPEG 1장 → 지금의 `startIngest("frame", …)` 에 그대로 넘긴다. 시간 제한 15초(GOP 10초 카메라도 받게).
