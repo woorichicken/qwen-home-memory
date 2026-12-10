@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { MODELS, chat } from "./scripts/qwen";
 import { detectSignals } from "./server/signals";
 import { loadEvents, type HomeEvent } from "./server/sources";
+import { getJob, listJobs, startIngest, type IngestKind } from "./server/ingest";
 
 const PORT = Number(process.env.PORT ?? 4310);
 const AUTORAG_BIN = process.env.AUTORAG_BIN ?? `${process.env.HOME}/.bun/bin/autorag`;
@@ -46,8 +47,34 @@ async function events(): Promise<HomeEvent[]> {
   return eventsCache;
 }
 
-export function invalidateEvents() {
+function invalidateEvents() {
   eventsCache = undefined;
+  summaryCache.clear();
+}
+
+const INGEST_KINDS = new Set<IngestKind>(["kakao", "call", "doc", "frame"]);
+const INGEST_MAX_BYTES = 40 * 1024 * 1024;
+
+const INGEST_ENABLED = process.env.INGEST === "1";
+
+async function ingestRequest(request: Request): Promise<Response> {
+  if (!INGEST_ENABLED) return Response.json({ error: "이 서버는 시연 색인을 지키려고 새 기록 넣기를 꺼 두었습니다 (INGEST=1 로 켬)" }, { status: 403 });
+  const form = await request.formData().catch(() => null);
+  const kind = String(form?.get("kind") ?? "") as IngestKind;
+  const file = form?.get("file");
+  if (!INGEST_KINDS.has(kind)) return Response.json({ error: "kind 는 kakao · call · doc · frame 중 하나" }, { status: 400 });
+  if (!(file instanceof File)) return Response.json({ error: "file 이 필요합니다" }, { status: 400 });
+  if (file.size > INGEST_MAX_BYTES) return Response.json({ error: "40MB 이하만 받습니다" }, { status: 413 });
+  const job = startIngest(kind, file, { at: String(form?.get("at") ?? ""), place: String(form?.get("place") ?? ""), title: String(form?.get("title") ?? "") }, {
+    countEvents: async (k) => (await events()).filter((e) => e.kind === k).length,
+    invalidate: invalidateEvents,
+    remote: AUTORAG_REMOTE,
+    remoteRoot: AUTORAG_REMOTE_ROOT,
+    remoteReachable,
+    autoragBin: AUTORAG_BIN,
+    autoragConfig: AUTORAG_CONFIG,
+  });
+  return Response.json(job, { status: 202 });
 }
 
 const storyContext = () =>
@@ -325,6 +352,18 @@ Bun.serve({
     if (stylesheet) return new Response(Bun.file(`public/${stylesheet[1]}.css`), { headers: { "Content-Type": "text/css; charset=utf-8" } });
     if (url.pathname === "/app.js") return new Response(Bun.file("public/app.js"), { headers: { "Content-Type": "text/javascript; charset=utf-8" } });
     if (url.pathname === "/icons.svg") return new Response(Bun.file("public/icons.svg"), { headers: { "Content-Type": "image/svg+xml" } });
+    const logo = /^\/assets\/logos\/([a-z0-9-]+\.svg)$/.exec(url.pathname);
+    if (logo) {
+      const file = Bun.file(`public/assets/logos/${logo[1]}`);
+      return (await file.exists()) ? new Response(file, { headers: { "Content-Type": "image/svg+xml" } }) : new Response("not found", { status: 404 });
+    }
+    if (url.pathname === "/api/ingest" && request.method === "POST") return ingestRequest(request);
+    if (url.pathname === "/api/ingest") return Response.json(listJobs());
+    const ingestJob = /^\/api\/ingest\/([a-f0-9-]+)$/.exec(url.pathname);
+    if (ingestJob) {
+      const job = getJob(ingestJob[1]);
+      return job ? Response.json(job) : new Response("no such job", { status: 404 });
+    }
     const capybara = /^\/assets\/capybara\/([a-z0-9-]+\.png)$/.exec(url.pathname);
     if (capybara) {
       const file = Bun.file(`public/assets/capybara/${capybara[1]}`);

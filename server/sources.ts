@@ -16,7 +16,6 @@ const CORPUS = "corpus";
 const STORY_YEAR = 2026;
 const NOON_HOUR = 12;
 
-const KAKAO_FILE = `${CORPUS}/kakao/가족방.txt`;
 const KAKAO_DATE = /^-+ (\d{4})년 (\d{1,2})월 (\d{1,2})일/;
 const KAKAO_LINE = /^\[([^\]]+)\] \[(오전|오후) (\d{1,2}):(\d{2})\] (.+)$/;
 
@@ -43,9 +42,14 @@ async function readLines(path: string): Promise<string[]> {
 }
 
 async function kakaoEvents(): Promise<HomeEvent[]> {
+  const files = [...new Bun.Glob("*.txt").scanSync(`${CORPUS}/kakao`)].sort().map((f) => `${CORPUS}/kakao/${f}`);
+  return (await Promise.all(files.map(kakaoFileEvents))).flat();
+}
+
+async function kakaoFileEvents(file: string): Promise<HomeEvent[]> {
   const events: HomeEvent[] = [];
   let day = "";
-  (await readLines(KAKAO_FILE)).forEach((line, index) => {
+  (await readLines(file)).forEach((line, index) => {
     const date = KAKAO_DATE.exec(line);
     if (date) {
       day = `${date[1]}-${pad(date[2])}-${pad(date[3])}`;
@@ -56,7 +60,7 @@ async function kakaoEvents(): Promise<HomeEvent[]> {
     const [, who, meridiem, hourText, minute, text] = message;
     const hour12 = Number(hourText) % NOON_HOUR;
     const hour = meridiem === "오후" ? hour12 + NOON_HOUR : hour12;
-    events.push({ at: `${day}T${pad(hour)}:${minute}`, day, kind: "kakao", who, text, ref: `${KAKAO_FILE}:${index + 1}` });
+    events.push({ at: `${day}T${pad(hour)}:${minute}`, day, kind: "kakao", who, text, ref: `${file}:${index + 1}` });
   });
   return events;
 }
