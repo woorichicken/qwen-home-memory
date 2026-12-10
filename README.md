@@ -40,6 +40,8 @@ Qwen AutoRAG 해커톤 2026 · 자유 아이디어 트랙.
 - **어디서 도나**: 색인·검색·평가 엔진은 원격 리눅스 서버(DGX Spark, `AUTORAG_REMOTE=spark-ts`)에서 돌고, 화면 서버는 ssh 로 `autorag search` 스트림을 그대로 받아 화면에 흘립니다(질문은 명령줄이 아니라 표준입력으로 넘김, `scripts/remote/ar.sh`). `AUTORAG_REMOTE` 를 비우면 같은 코드가 로컬 `autorag` 를 부릅니다.
 - **끊겼을 때**: 질문마다 원격 연결을 3초 안에 확인(30초 캐시)하고, 닿지 않으면 맥북 색인으로 바로 바꿉니다(화면 로그에 `engine: local (원격 엔진 연결 안 됨 → 맥북 색인)`). 성공한 답은 에이전트 로그째 `cache/answers/` 에 남아, 원격이 끊기면 같은 질문은 그 기록을 빠르게 다시 흘립니다(`engine: 캐시 · <시각> <엔진> 에서 미리 돌린 답`). `DEMO_CACHE=always|auto|off`, `/api/ask?mode=cache`.
 - **다시 보기**: 질문 화면의 「다시 보기 — 실제 실행 기록」 칩은 스파크에서 실제로 돌린 `autorag search` 기록(12-10 14:36~14:37, 238·241·291초)을 진행 이벤트의 원래 시각째 약 25초로 줄여 재생합니다. 화면에 `engine: 다시 보기 · spark-ts <시각> 실행` · `기록 N초 / 원래 N초` 로 표시하고, 실시간 질문 경로는 그대로입니다(`/api/ask?mode=replay`, 목록 `/api/replays`).
+- **새 기록 넣기**: `POST /api/ingest`(`kind=kakao|call|doc|frame`)가 받은 파일을 처리합니다 — 카톡 내보내기 txt 는 줄 나누기, 통화 음성은 `qwen3.8-omni-flash` 받아쓰기, 문서 사진·글자 없는 PDF 는 `qwen3-vl-plus` 로 옮겨 적기(글자 있는 PDF 는 `pdftotext`), 카메라 프레임은 `qwen3-vl-plus` 장면 글. 그 결과를 `corpus/` 에 쓰고 → `lite refresh` → `lite retrieve` 로 새 파일이 실제로 검색되는지까지 한 번에 돌리며, 단계별 진행은 `GET /api/ingest/:id` 입니다. 시연 서버는 색인을 지키려고 꺼 두고(`INGEST=1` 로 켬) **별도 스파크 폴더에서 실측**했습니다(12-10, 시험 입력도 합성): 카톡 4줄 → 색인 8초 · 통화 9초 음성 → 받아쓰기 5.6초 + 색인 7초 · 문서 사진 → VL 5.0초 + 색인 32초 · 글자 없는 PDF → VL 18.8초 + 색인 20초 · 카메라 프레임 → VL 2.3초 + 색인 29초. 5건 모두 `lite retrieve` 가 새 파일을 찾았고, 화면 숫자(`/api/overview` 의 오늘 · 한 주 · 건수 · 카메라 · 마지막 색인 시각)는 하드코딩 없이 `corpus/` 에서 다시 계산됩니다.
+- **영상 직접 검색(시험)**: `GET /api/visual-search?q=` 가 AutoRAG `native-multimodal:google/embeddinggemma-2` 색인(스파크 GPU)을 검색합니다 — 영상·그림 9개를 글로 바꾸지 않고 그 자체로 임베딩한 색인입니다. 실측: 「어르신이 넘어진 장면」 → AI Hub 낙상 클립 `0:50–1:20` 1위 · 6.0초. 점수는 순위를 0~1 로 맞춘 값이라 절대 신뢰도가 아닙니다. 시연 서버에서는 꺼져 있습니다(`VISUAL_SEARCH=1`).
 - **평가**: `scripts/eval.ts` 가 20문항마다 `autorag lite retrieve`(검색 적중)와 `autorag search`(답)를 호출.
 
 ## 흐름
@@ -104,6 +106,10 @@ bun server.ts                      # http://localhost:4310
 SYNC_KEY=1 ./scripts/sync-spark.sh
 AUTORAG_REMOTE=spark-ts bun server.ts
 AUTORAG_REMOTE=spark-ts EVAL_CONCURRENCY=4 bun scripts/eval.ts   # 평가 20문항 → eval/results.md
+
+# 새 기록 넣기 · 영상 직접 검색을 켤 때(시연 색인과 다른 원격 폴더를 쓴다)
+INGEST=1 VISUAL_SEARCH=1 AUTORAG_REMOTE=spark-ts AUTORAG_REMOTE_ROOT=<시험 폴더> PORT=4313 bun server.ts
+curl -F kind=call -F at=2026-12-08T19:30 -F file=@call.m4a localhost:4313/api/ingest   # → {id} · GET /api/ingest/<id>
 ```
 
 ## 다음 단계
