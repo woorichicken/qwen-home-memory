@@ -1,0 +1,503 @@
+const SAMPLE_QUESTIONS = [
+  "엄마 지난주에 약 제때 드셨어?",
+  "엄마 이번 주에 넘어진 적 있어?",
+  "엄마 12-04 저녁 약 드셨어?",
+  "어지럽다고 한 날 밤 영상에 무슨 일이 있었어?",
+  "혈압약이 언제 어떻게 바뀌었어?",
+  "왜 엄마는 밤에 깜깜한 복도로 다녀?",
+  "어르신이 넘어진 장면 영상 몇 초야?",
+];
+const MULTIMODAL_TEST = [
+  { query: "어르신이 넘어진 장면", hit: "AI Hub 167 낙상 클립 0:50–1:20 (원본 250~280초) · 1위", note: "정답 라벨 260~262초 · 눈으로 본 넘어짐 269~270초 둘 다 구간 안", images: ["/frames/aihub167-fall/0260.jpg", "/frames/aihub167-fall/0270.jpg"], warn: true },
+  { query: "화장실 문 앞 주저앉음", hit: "bathroom-ir.jpg · 1위", note: "C7 그림은 이 시험 색인에 없었음", images: ["/mm/bathroom-ir.jpg"], warn: true },
+  { query: "부엌에서 낮에 요리", hit: "C1.png · kitchen-day.jpg", note: "그림만 보고 찾음(글 설명 없음)", images: ["/stills/C1.png", "/mm/kitchen-day.jpg"], warn: false },
+];
+const DAYS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"];
+const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
+const CAMERAS = ["부엌", "현관", "복도", "욕실 앞", "거실"];
+const SHOWN_CLIPS = ["C3", "C7"];
+const EXPECT_SECONDS = 60;
+const SLOW_AFTER_SECONDS = 70;
+const TICK_MS = 200;
+const MAX_THUMBS = 4;
+const CALL_PREVIEW_CHARS = 120;
+const DAY_LINE_CHARS = 60;
+const TODAY_KAKAO_ROWS = 8;
+const VIEW_NAMES = { 1: "오늘 한눈에", 2: "평소와 다른 신호", 3: "질문", 4: "질문 › 근거 열기", 5: "한 주 타임라인", 6: "장면 기록" };
+const SEV = { red: { label: "빨강", tile: "err", chip: "err" }, orange: { label: "주황", tile: "warn", chip: "warn" }, yellow: { label: "노랑", tile: "", chip: "" } };
+const KIND_ICON = { scene: "camera", kakao: "chat", call: "phone", doc: "doc", visit: "note", video: "camera" };
+const KIND_LABEL = { scene: "집 CCTV(연출)", kakao: "카톡", call: "통화", doc: "문서", visit: "일지", video: "영상 프레임" };
+const CAPY = "/assets/capybara/";
+const SCENE_FILES_FOR_THUMBS = ["corpus/scenes/home-cctv.md", "corpus/scenes/home-cctv-video.md", "corpus/scenes/aihub167-fall.md"];
+const STAGES = [
+  { name: "기록 찾기", icon: "search", wait: "카톡 · 통화 · 장면 · 문서를 하이브리드 검색" },
+  { name: "먼저 답", icon: "check-circle", wait: "찾은 근거로 번호 인용 답을 먼저 냄" },
+  { name: "스스로 고침", icon: "retry", wait: "주장마다 근거를 다시 대조해 고침", fix: true },
+  { name: "최종 답", icon: "check-circle", wait: "고친 답과 출처 확정" },
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const icon = (name) => `<svg><use href="/icons.svg#${name}"/></svg>`;
+const kindChip = (k) => `<span class="ds-chip home-kind home-kind--${k}">${icon(KIND_ICON[k] ?? "doc")}${KIND_LABEL[k] ?? k}</span>`;
+const kindOfPath = (p) => p.includes("/kakao/") ? "kakao" : p.includes("/calls/") ? "call" : p.includes("/scenes/") ? "scene" : p.includes("방문일지") ? "visit" : "doc";
+const relPath = (p) => p.slice(Math.max(0, p.indexOf("corpus/")));
+const dayLabel = (day) => `${day.slice(5)}(${WEEKDAY[new Date(`${day}T12:00`).getDay()]})`;
+const refParts = (ref) => { const i = ref.lastIndexOf(":"); return [ref.slice(0, i), Number(ref.slice(i + 1))]; };
+const stillIdOf = (e) => /\b(C\d+)\b/.exec(e.who ?? "")?.[1];
+
+const row = ({ tile, tileClass = "", title, sub = "", meta = "", attrs = "", cls = "" }) => `<div class="ds-row ${cls}" ${attrs}>
+  <span class="ds-tile ${tileClass}">${tile}</span>
+  <span class="ds-row-text"><span class="ds-row-title">${title}</span>${sub ? `<span class="ds-row-sub">${sub}</span>` : ""}${meta ? `<span class="ds-row-meta">${meta}</span>` : ""}</span></div>`;
+
+function shot(scene, size = "") {
+  return `<figure class="home-shot ${size}${scene.warn ? " is-warn" : ""}" data-scene="${scene.id}">
+    <img src="/stills/${scene.id}.png" alt="장면 ${scene.id} ${esc(scene.place)} ${scene.day} ${scene.time}" loading="lazy" onerror="this.parentNode.classList.add('is-wait'); this.remove()">
+    <span class="home-shot-wait">${scene.id} · ${esc(scene.place)}<br>그림 없음</span>
+    <span class="home-shot-ai">AI 생성 연출</span>
+    ${scene.warn ? '<span class="ds-chip ds-chip--err home-shot-warn">⚠ 주저앉음</span>' : ""}
+  </figure>`;
+}
+
+const state = { events: [], signals: [], overview: null, scenes: [], sceneFileLines: {}, currentSignal: null, lastResults: [] };
+const sceneById = (id) => state.scenes.find((s) => s.id === id);
+
+function toScene(e) {
+  const id = stillIdOf(e);
+  return { id, day: e.day.slice(5), dow: WEEKDAY[new Date(`${e.day}T12:00`).getDay()], time: e.at.slice(11, 16), place: (e.who ?? "").split(" CCTV")[0].trim(), text: e.text, warn: e.text.includes("⚠"), ref: e.ref };
+}
+
+function renderToday() {
+  const d = state.overview;
+  const s = d.sources;
+  $("band").innerHTML = icon("sparkle") + `<span>카톡 <b>${s.kakaoLines}줄</b> · 통화 <b>${s.calls}건</b> · 문서 <b>${s.docs}개</b> · 장면 <b>${s.scenes}개</b> · 영상 프레임 <b>${s.videoFrames}장</b>을 AutoRAG 한 색인에</span>`;
+  $("todayLabel").textContent = dayLabel(d.today);
+  const bySev = (sev) => state.signals.filter((x) => x.severity === sev);
+  const shortTitle = (t) => t.split(" (")[0].split(" + ")[0];
+  $("sigTones").innerHTML = ["red", "orange"].map((sev) => {
+    const list = bySev(sev);
+    return `<a class="ds-tone home-tone--${sev}" href="#2"><span><span class="ds-tone-title">평소와 다른 신호 · ${SEV[sev].label}</span><br><span class="ds-tone-sub">이번 주 12-01 ~ 12-07</span></span>
+      <span><span class="ds-tone-num">${list.length}</span><br><span class="ds-tone-meta">${list.map((x) => esc(shortTitle(x.title))).join(" · ")}</span></span></a>`;
+  }).join("") + `<a class="home-tone-quiet" href="#2"><b>${bySev("yellow").length}</b> 노랑 — ${bySev("yellow").map((x) => esc(x.title)).join(" · ")}</a>`;
+  const { morning, evening } = d.meds;
+  const took = (m) => m ? `${m.at.slice(11, 16)}` : "기록 없음";
+  $("hello").textContent = `오늘 ${dayLabel(d.today)} 엄마는 아침 약(${took(morning)})${evening ? `과 저녁 약(${took(evening)})을 모두` : "을"} 드셨다고 가족방에 답하셨어요. 이번 주에는 평소와 다른 신호가 빨강 ${bySev("red").length}개 · 주황 ${bySev("orange").length}개 있어요.`;
+  const medRow = (label, m) => m
+    ? row({ tile: icon("pill"), tileClass: "ds-tile--ok", title: `${label} · 먹었다`, sub: `엄마 「${esc(m.text)}」`, meta: `${m.at.slice(11, 16)} · 카톡 가족방`, attrs: `data-ref="${esc(m.ref)}" role="button"` })
+    : row({ tile: icon("pill"), tileClass: "ds-tile--warn", title: `${label} · 기록 없음`, sub: "가족방에서 답을 못 찾았어요" });
+  $("meds").innerHTML = medRow("아침 약", morning) + medRow("저녁 약", evening);
+  const c = d.lastCall;
+  $("lastCall").innerHTML = c ? `${row({ tile: icon("phone"), title: `${c.at.slice(5, 10)} ${c.at.slice(11, 16)} 통화`, sub: `「${esc(c.text.slice(0, CALL_PREVIEW_CHARS))}…」`, meta: "Qwen 받아쓰기 · 원문 보기", attrs: `data-ref="${esc(c.ref)}" role="button"`, cls: "home-row-wrap" })}<audio class="app-audio" controls src="${c.audio}"></audio>` : "";
+  const last = state.scenes.at(-1);
+  $("lastScene").innerHTML = last ? `<div class="ds-card home-scene-card" data-open-scene="${last.id}" role="button">${shot(last)}
+    <p class="home-scene-meta"><b>${last.day}(${last.dow}) ${last.time} · ${esc(last.place)}</b></p><p class="home-scene-text">${esc(last.text)}</p></div>` : "";
+  const kakaoToday = state.events.filter((e) => e.day === d.today && e.kind === "kakao");
+  $("todayKakaoCount").textContent = `${kakaoToday.length}줄 중 마지막 ${Math.min(TODAY_KAKAO_ROWS, kakaoToday.length)}줄`;
+  $("todayKakao").innerHTML = kakaoToday.slice(-TODAY_KAKAO_ROWS).map((e) => row({ tile: icon("chat"), title: esc(e.who), sub: esc(e.text), meta: e.at.slice(11, 16), attrs: `data-ref="${esc(e.ref)}" role="button"`, cls: "home-row-wrap" })).join("");
+}
+
+function renderSignals() {
+  const sigs = state.signals;
+  if (!state.currentSignal || !sigs.some((s) => s.id === state.currentSignal)) state.currentSignal = sigs[0]?.id;
+  $("navSig").textContent = sigs.filter((s) => s.severity !== "yellow").length;
+  $("sigList").innerHTML = sigs.map((s) => row({
+    tile: icon(s.severity === "yellow" ? "pulse" : "alert") + (s.severity === "yellow" ? '<i class="ds-tile-dot"></i>' : ""),
+    tileClass: SEV[s.severity]?.tile ? `ds-tile--${SEV[s.severity].tile}` : "",
+    title: esc(s.title),
+    sub: `평소 ${esc(s.usual)} → 이번 주 ${esc(s.thisWeek)}`,
+    meta: `${SEV[s.severity]?.label ?? ""} · 근거 ${s.evidence.length}`,
+    attrs: `data-sig="${s.id}" role="button"`,
+    cls: s.id === state.currentSignal ? "is-active" : "",
+  })).join("");
+  document.querySelectorAll("[data-sig]").forEach((el) => el.onclick = () => { state.currentSignal = el.dataset.sig; renderSignals(); });
+  const s = sigs.find((x) => x.id === state.currentSignal);
+  if (!s) return;
+  const ev = s.evidence.map((e, i) => {
+    const sc = e.kind === "scene" && sceneById(stillIdOf(e));
+    const frame = e.kind === "video" ? thumbForLine(refParts(e.ref)[0], `${e.label ?? ""}`, e) : null;
+    const when = e.label ?? `${e.day.slice(5)} ${e.at.slice(11, 16)}`;
+    return `<div class="home-ev" data-ref="${esc(e.ref)}" role="button">${row({ tile: `<span class="ds-cite${i === 0 ? " is-on" : ""}">${i + 1}</span>`, title: `${kindChip(e.kind)} ${esc(when)}`, sub: esc(e.text), cls: "home-row-wrap" })}${sc ? shot(sc, "home-shot--ev") : ""}${frame ? `<figure class="home-shot home-shot--ev${e.text.includes("⚠") ? " is-warn" : ""}"><img src="${frame.src}" alt="" loading="lazy" onerror="this.parentNode.remove()"></figure>` : ""}</div>`;
+  }).join("");
+  $("sigDetail").innerHTML = `
+    <div class="home-detail-head"><img class="home-capy home-capy--sm" src="${CAPY}cap-14.png" alt="" onerror="this.remove()"><span class="ds-chip ${SEV[s.severity]?.chip ? `ds-chip--${SEV[s.severity].chip}` : ""}">${SEV[s.severity]?.label ?? ""}</span><h2 class="home-detail-title">${esc(s.title)}</h2></div>
+    <div class="home-compare"><div><span class="ds-label">평소</span><p>${esc(s.usual)}</p></div><div class="is-now"><span class="ds-label">이번 주</span><p>${esc(s.thisWeek)}</p></div></div>
+    <div class="ds-sec-head"><span>근거 줄 <small>${s.evidence.length}개 · 누르면 원문</small></span></div><div class="ds-rows home-evs">${ev}</div>
+    <div class="ds-sec-head"><span class="home-sec-capy"><img class="home-capy home-capy--sm" src="${CAPY}cap-04.png" alt="" onerror="this.remove()">집 개선안</span></div>
+    <div class="ds-choices">${s.homeFixes.map((f) => `<div class="ds-choice home-fix"><span>${esc(f)}</span></div>`).join("")}</div>`;
+}
+
+function renderWeek() {
+  const signalRefs = new Set(state.signals.flatMap((s) => s.evidence.map((e) => e.ref)));
+  $("legend").innerHTML = ["scene", "kakao", "call", "doc", "visit"].map(kindChip).join("");
+  $("week").innerHTML = DAYS.map((day) => {
+    const dayEvents = state.events.filter((e) => e.day === day);
+    const scenes = state.scenes.filter((s) => `2026-${s.day}` === day);
+    const kakao = dayEvents.filter((e) => e.kind === "kakao");
+    const calls = dayEvents.filter((e) => e.kind === "call");
+    const docs = dayEvents.filter((e) => e.kind === "doc");
+    const visit = dayEvents.find((e) => e.kind === "visit");
+    const prescription = docs.some((e) => e.text.includes("처방"));
+    const keyKakao = kakao.filter((e) => signalRefs.has(e.ref));
+    const flagged = dayEvents.some((e) => signalRefs.has(e.ref));
+    const line = (e, label) => `<p class="${signalRefs.has(e.ref) ? "is-sig" : ""}" data-ref="${esc(e.ref)}" role="button"><span>${label}</span>${esc(e.text.slice(0, DAY_LINE_CHARS))}${e.text.length > DAY_LINE_CHARS ? "…" : ""}</p>`;
+    return `<div class="home-day${prescription || flagged ? " is-marked" : ""}">
+      <div class="ds-sec-head home-day-head" data-day="${day}" role="button"><span>${day.slice(5)} <small>${WEEKDAY[new Date(`${day}T12:00`).getDay()]}</small></span><small class="app-day-sum">요약</small></div>
+      ${prescription ? `<span class="ds-chip ds-chip--warn home-day-mark">${icon("alert")}처방 변경</span>` : ""}
+      <div class="home-day-scenes">${scenes.map((s) => `<div class="home-day-scene" data-open-scene="${s.id}" role="button">${shot(s, "home-shot--thumb")}<span>${s.time} ${esc(s.place)}${s.warn ? " ⚠" : ""}</span></div>`).join("") || `<span class="home-day-none"><img class="home-capy home-capy--sm" src="${CAPY}cap-23.png" alt="" onerror="this.remove()">장면 없음</span>`}</div>
+      <div class="home-day-chips"><span class="ds-chip home-kind home-kind--kakao">${icon("chat")}카톡 ${kakao.length}줄</span>${calls.length ? `<span class="ds-chip home-kind home-kind--call">${icon("phone")}통화 ${calls.length}</span>` : ""}${docs.length ? `<span class="ds-chip home-kind home-kind--doc">${icon("doc")}문서 ${docs.length}</span>` : ""}</div>
+      <div class="home-day-lines">
+        ${keyKakao.map((e) => line(e, `${e.at.slice(11, 16)} ${e.who}`)).join("")}
+        ${calls.map((e) => line(e, `${e.at.slice(11, 16)} 통화`)).join("")}
+        ${docs.map((e) => line(e, "문서")).join("")}
+        ${visit ? line(visit, "일지") : ""}
+      </div></div>`;
+  }).join("");
+}
+
+async function showSummary(range) {
+  const label = range === "week" ? "한 주" : dayLabel(range);
+  $("summary").hidden = false;
+  $("summary").innerHTML = `<p class="home-answer-tag"><span class="ds-chip ds-chip--run"><i class="ds-spin"></i>Qwen 이 ${label} 기록을 요약하는 중</span></p>`;
+  const d = await (await fetch(`/api/summary?range=${encodeURIComponent(range)}`)).json();
+  $("summary").innerHTML = `<p class="home-answer-tag"><span class="ds-chip ds-chip--ok">${label} 요약 · Qwen ${esc(d.model)}</span></p><p class="app-pre">${esc(d.summary)}</p>`;
+}
+
+function renderCams() {
+  $("camsSub").textContent = `카메라 ${CAMERAS.length}대 · 장면 ${state.scenes.length}개`;
+  $("cams").innerHTML = CAMERAS.map((cam) => {
+    const scenes = state.scenes.filter((s) => s.place === cam);
+    const latest = scenes.at(-1);
+    if (!latest) return "";
+    return `<article class="ds-card home-cam">
+      <header class="home-cam-head"><span class="home-live"></span><b>${cam}</b><span class="ds-row-meta">CCTV · 장면 ${scenes.length}</span></header>
+      <div data-open-scene="${latest.id}" role="button">${shot(latest)}</div>
+      <div class="home-cam-list">${scenes.map((s) => `<div class="home-cam-scene${s.warn ? " is-warn" : ""}" data-open-scene="${s.id}" role="button">
+        <b>${s.id} · ${s.day} ${s.time}${s.warn ? ' <span class="ds-chip ds-chip--err">⚠ 주저앉음</span>' : ""}</b><p>${esc(s.text)}</p></div>`).join("")}</div>
+    </article>`;
+  }).join("");
+}
+
+const HOME_CLIP_LINE = /^- (\d{4}-\d{2}-\d{2})\((.)\) (\d{2}:\d{2}) · (.+?) CCTV 영상 (C\d+) \[\+(\d+)초\] (.+)$/;
+const VIDEO_LINE = /^- \[(\d{2}):(\d{2})\] (.+)$/;
+const frameSecond = (mm, ss) => String(Number(mm) * 60 + Number(ss)).padStart(4, "0");
+
+function renderClips() {
+  const lines = state.sceneFileLines["corpus/scenes/home-cctv-video.md"] ?? [];
+  const clips = new Map();
+  lines.forEach((line, i) => {
+    const m = HOME_CLIP_LINE.exec(line);
+    if (!m) return;
+    const [, day, weekday, time, place, id, offset, desc] = m;
+    if (!clips.has(id)) clips.set(id, { day, weekday, time, place, lines: [] });
+    clips.get(id).lines.push({ offset, desc, ref: `corpus/scenes/home-cctv-video.md:${i + 1}` });
+  });
+  $("clips").innerHTML = SHOWN_CLIPS.filter((id) => clips.has(id)).map((id) => {
+    const c = clips.get(id);
+    const warn = c.lines.some((l) => l.desc.includes("⚠"));
+    return `<article class="ds-card app-clip${warn ? " is-warn" : ""}">
+      <header class="home-cam-head"><span class="home-live"></span><b>${id} · ${esc(c.place)}</b><span class="ds-row-meta">${c.day.slice(5)}(${c.weekday}) ${c.time}${warn ? ' · <span class="ds-chip ds-chip--err">⚠ 주저앉음</span>' : ""}</span></header>
+      <video controls muted playsinline preload="metadata" src="/clips/${id}.mp4"></video>
+      <ol class="app-clip-lines">${c.lines.map((l) => `<li class="${l.desc.includes("⚠") ? "is-warn" : ""}" data-ref="${l.ref}" role="button"><span>+${l.offset}초</span>${esc(l.desc)}</li>`).join("")}</ol>
+    </article>`;
+  }).join("");
+}
+
+function renderPublicVideo() {
+  const lines = state.sceneFileLines["corpus/scenes/aihub167-fall.md"] ?? [];
+  const frames = lines.map((line, i) => ({ m: VIDEO_LINE.exec(line), ref: `corpus/scenes/aihub167-fall.md:${i + 1}` })).filter((x) => x.m)
+    .map(({ m, ref }) => ({ mm: m[1], ss: m[2], desc: m[3], ref, warn: m[3].includes("⚠") }));
+  const card = (f) => `<figure class="app-frame${f.warn ? " is-warn" : ""}" data-ref="${f.ref}" role="button"><img loading="lazy" src="/frames/aihub167-fall/${frameSecond(f.mm, f.ss)}.jpg" alt="" onerror="this.remove()"><figcaption><b>${f.mm}:${f.ss}</b> ${esc(f.desc)}</figcaption></figure>`;
+  const warnIdx = frames.map((f, i) => f.warn ? i : -1).filter((i) => i >= 0);
+  const focus = new Set();
+  warnIdx.forEach((i) => { for (let k = i - 2; k <= i + 2; k++) if (frames[k]) focus.add(k); });
+  $("fallFrames").innerHTML = [...focus].sort((a, b) => a - b).map((i) => card(frames[i])).join("");
+  $("frames").innerHTML = frames.map(card).join("");
+}
+
+function thumbForLine(path, line, event) {
+  const still = /장면 (C\d+) —/.exec(line);
+  if (path.endsWith("home-cctv.md") && still) return { src: `/stills/${still[1]}.png`, label: still[1] };
+  const clip = /CCTV 영상 (C\d+) \[\+(\d+)초\]/.exec(line) ?? (event && /(C\d+) 영상 \+(\d+)초/.exec(event.label ?? ""));
+  if (clip) return { src: `/frames/home-${clip[1]}/${clip[2].padStart(4, "0")}.jpg`, label: `${clip[1]} +${clip[2]}초` };
+  const video = /^- \[(\d{2}):(\d{2})\]/.exec(line) ?? (event && /시험 영상 (\d{2}):(\d{2})/.exec(event.label ?? ""));
+  if (video) return { src: `/frames/aihub167-fall/${frameSecond(video[1], video[2])}.jpg`, label: `${video[1]}:${video[2]}` };
+  return null;
+}
+
+function citationThumbs(path, locations) {
+  const lines = state.sceneFileLines[path];
+  if (!lines) return [];
+  const thumbs = [];
+  for (const { lineStart, lineEnd } of locations) {
+    for (let n = lineStart; n <= (lineEnd ?? lineStart) && thumbs.length < MAX_THUMBS * 3; n++) {
+      const line = lines[n - 1] ?? "";
+      const thumb = thumbForLine(path, line);
+      if (thumb) thumbs.push({ ...thumb, warn: line.includes("⚠") });
+    }
+  }
+  return [...thumbs.filter((t) => t.warn), ...thumbs.filter((t) => !t.warn)].slice(0, MAX_THUMBS);
+}
+const thumbsHtml = (thumbs) => thumbs.length ? `<div class="app-thumbs">${thumbs.map((t) => `<figure class="${t.warn ? "is-warn" : ""}"><img loading="lazy" src="${t.src}" alt="" onerror="this.parentElement.remove()"><figcaption>${t.warn ? "⚠ " : ""}${esc(t.label)}</figcaption></figure>`).join("")}</div>` : "";
+
+function drawer(title, html) {
+  $("drawerTitle").innerHTML = title;
+  $("drawerBody").innerHTML = html;
+  $("app").dataset.drawer = "open";
+  const mark = $("drawerBody").querySelector("mark");
+  if (mark) mark.scrollIntoView({ block: "center" });
+}
+function closeDrawer() { delete $("app").dataset.drawer; }
+
+async function showSource(path, lineStart, lineEnd, citeNumber) {
+  const text = await (await fetch(`/api/source?path=${encodeURIComponent(path)}`)).text();
+  const lines = text.split("\n");
+  const focusLine = lineStart ? lines[lineStart - 1] ?? "" : "";
+  const thumb = thumbForLine(path, focusLine);
+  let media = thumb ? `<div class="ds-card home-drawer-card"><figure class="home-shot${focusLine.includes("⚠") ? " is-warn" : ""}"><img src="${thumb.src}" alt="" onerror="this.parentNode.remove()"><span class="home-shot-ai">${path.includes("aihub167") ? "AI Hub 167" : "AI 생성 연출"}</span></figure></div>` : "";
+  const audio = /^corpus\/calls\/(call-\d{8}-\d{4})\.md$/.exec(path);
+  if (audio) media = `<audio class="app-audio" controls src="/calls/${audio[1]}.m4a"></audio>`;
+  const kind = kindOfPath(path);
+  const body = lines.map((line, i) => {
+    const n = i + 1;
+    const html = `<span class="app-ln">${n}</span>${esc(line)}`;
+    return lineStart && n >= lineStart && n <= (lineEnd || lineStart) ? `<mark>${html}</mark>` : html;
+  }).join("\n");
+  const where = lineStart ? ` · ${lineStart}${lineEnd && lineEnd !== lineStart ? `~${lineEnd}` : ""}행` : "";
+  drawer(`${citeNumber ? `<span class="ds-cite is-on">${citeNumber}</span> ` : ""}${esc(path.split("/").pop())}`,
+    `${media}<p class="home-drawer-meta">${kindChip(kind)}<b>${esc(path)}${where}</b></p><pre class="ds-quote app-source">${body}</pre>`);
+}
+
+function openScene(id) {
+  const sc = sceneById(id);
+  if (!sc) return;
+  const [path, line] = refParts(sc.ref);
+  showSource(path, line, line);
+}
+
+function renderAnswerText(text) {
+  return esc(text)
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\[(\d+)\]/g, '<button class="ds-cite home-cite" data-cite="$1" type="button">$1</button>')
+    .replace(/\n/g, "<br>");
+}
+
+function renderSources(results) {
+  state.lastResults = results;
+  const items = results.map((r) => {
+    const path = relPath(r.source ?? "");
+    const kind = kindOfPath(path);
+    const thumbs = citationThumbs(path, r.locations ?? []);
+    const loc = (r.locations ?? []).map((l) => `${l.lineStart}~${l.lineEnd}행`).join(", ");
+    return { r, path, kind, thumbs, loc };
+  });
+  $("sources").innerHTML = items.map(({ r, path, kind, thumbs, loc }) => `<button class="ds-linkcard ds-linkcard--quiet home-src" data-cite="${r.number}" type="button">${thumbs[0] ? `<figure class="home-shot home-shot--fav${thumbs[0].warn ? " is-warn" : ""}"><img src="${thumbs[0].src}" alt="" onerror="this.parentNode.remove()"></figure>` : `<span class="ds-fav">${KIND_LABEL[kind]}</span>`}
+      <span class="ds-linkcard-text"><span class="ds-linkcard-title"><span class="ds-cite">${r.number}</span> ${esc(r.title ?? path)}</span><span class="ds-linkcard-sub">${esc(path)}${loc ? ` · ${loc}` : ""}</span></span></button>`).join("");
+  $("srcCount").textContent = `${results.length}개`;
+  $("srcRows").innerHTML = items.map(({ r, path, kind, thumbs, loc }) => `<div class="app-src-row">${row({ tile: `<span class="ds-cite">${r.number}</span>`, title: `${kindChip(kind)} ${esc(r.title ?? path)}`, sub: esc(r.summary ?? ""), meta: `${esc(path)}${loc ? ` · ${loc}` : ""}`, attrs: `data-cite="${r.number}" role="button"`, cls: "home-row-wrap" })}${thumbsHtml(thumbs)}</div>`).join("");
+  $("srcWait").hidden = true;
+  $("srcDone").hidden = false;
+}
+
+function openCite(n) {
+  const r = state.lastResults.find((x) => Number(x.number) === Number(n));
+  if (!r) return;
+  document.querySelectorAll("[data-cite]").forEach((el) => el.classList.toggle("is-active", Number(el.dataset.cite) === Number(n)));
+  showSource(relPath(r.source ?? ""), r.locations?.[0]?.lineStart, r.locations?.[0]?.lineEnd, n);
+}
+
+const live = { source: null, timer: null, started: 0, stages: [], revisions: [], finished: false, failed: false, log: [] };
+
+function stageHtml(stage, i) {
+  const s = live.stages[i];
+  const tile = stage.fix && s.state !== "wait" ? `<img class="home-capy home-capy--tile" src="${CAPY}cap-14.png" alt="스스로 고침" onerror="this.outerHTML='<span class=&quot;ds-tile ds-tile--warn&quot;>${icon(stage.icon).replace(/"/g, "&quot;")}</span>'">`
+    : s.state === "done" ? `<span class="ds-tile ds-tile--ok">${icon(stage.icon)}</span>`
+    : s.state === "err" ? `<span class="ds-tile ds-tile--err">${icon("alert")}</span>`
+    : `<span class="ds-tile">${s.state === "run" ? '<i class="ds-spin"></i>' : icon(stage.icon)}</span>`;
+  const chip = s.state === "done" ? `<span class="ds-chip ds-chip--${stage.fix ? "warn" : "ok"}">${esc(s.chip ?? "끝")}</span>`
+    : s.state === "run" ? `<span class="ds-chip ds-chip--run">${stage.fix ? '<i class="ds-spin"></i>' : ""}진행 중</span>`
+    : s.state === "err" ? '<span class="ds-chip ds-chip--err">멈춤</span>' : "";
+  const sub = s.sub ?? (s.state === "wait" ? "대기" : stage.wait);
+  return `<div class="ds-tool home-stage is-${s.state}${stage.fix ? " home-tool-fix" : ""}">${tile}
+    <span class="home-tool-text"><b>${i + 1} · ${stage.name}</b><span class="home-stage-sub">${esc(sub)}</span></span>${chip}</div>`;
+}
+function renderStages() { $("stages").innerHTML = STAGES.map(stageHtml).join(""); }
+function setStage(i, stateName, sub, chip) {
+  Object.assign(live.stages[i], { state: stateName }, sub !== undefined ? { sub } : {}, chip !== undefined ? { chip } : {});
+  renderStages();
+}
+function appendLog(line, cls = "plain") {
+  live.log.push(`<span class="home-log-${cls}">${esc(line)}</span>`);
+  $("log").innerHTML = live.log.join("\n");
+  $("log").scrollTop = $("log").scrollHeight;
+}
+const elapsedSeconds = () => Math.round((Date.now() - live.started) / 1000);
+function tick() {
+  const s = elapsedSeconds();
+  $("elapsed").textContent = `${s}초 · 보통 40~60초`;
+  $("bar").setAttribute("style", `--v:${live.finished && !live.failed ? 1 : Math.min(s / EXPECT_SECONDS, 1).toFixed(3)}`);
+  $("slow").textContent = !live.finished && s > SLOW_AFTER_SECONDS ? "조금 더 걸리고 있어요 — 기록이 많은 질문은 1분이 넘기도 해요" : "";
+}
+function setAgentState() {
+  $("agentState").innerHTML = live.failed ? '<span class="ds-chip ds-chip--err">오류</span>'
+    : live.finished ? '<span class="ds-chip ds-chip--ok">끝</span>' : '<span class="ds-chip ds-chip--run"><i class="ds-spin"></i>답을 만드는 중</span>';
+}
+function scrollToEnd() { $("scroll").scrollTop = $("scroll").scrollHeight; }
+
+function revisionNote() {
+  if (live.revisions.length === 0) return "";
+  return live.revisions.map((r) => `<p class="home-fix-note">${icon("retry")}스스로 고침(${esc(r.op ?? "")}) · ${r.original ? `<del>${esc(String(r.original).slice(0, 40))}</del> → ` : ""}${r.replacement ? `<ins>${esc(String(r.replacement).slice(0, 40))}</ins> · ` : ""}${esc(r.reason ?? "")}</p>`).join("");
+}
+
+function ask(question) {
+  if (!question) return;
+  live.source?.close();
+  clearInterval(live.timer);
+  if (location.hash !== "#3") location.hash = "3";
+  closeDrawer();
+  Object.assign(live, { started: Date.now(), stages: STAGES.map(() => ({ state: "wait" })), revisions: [], finished: false, failed: false, log: [] });
+  $("qInput").value = "";
+  $("q").textContent = question;
+  $("qMsg").hidden = false; $("agentMsg").hidden = false; $("answerMsg").hidden = false;
+  $("answer").innerHTML = '<span class="ds-typing" aria-label="답을 만드는 중"><i></i><i></i><i></i></span>';
+  $("sources").innerHTML = ""; $("srcWait").hidden = false; $("srcDone").hidden = true; $("srcCount").textContent = "";
+  $("engine").textContent = "";
+  $("log").innerHTML = "";
+  setStage(0, "run");
+  setAgentState(); tick();
+  live.timer = setInterval(tick, TICK_MS);
+  const source = new EventSource(`/api/ask?q=${encodeURIComponent(question)}`);
+  live.source = source;
+  source.addEventListener("start", (e) => {
+    const d = JSON.parse(e.data);
+    $("engine").textContent = `engine: ${d.host}`;
+    appendLog(`$ ${d.command}   # engine: ${d.host} · model: qwen/${d.model}`, "cmd");
+  });
+  source.addEventListener("agent", (e) => {
+    const d = JSON.parse(e.data);
+    const s = elapsedSeconds();
+    if (d.type === "progress") {
+      const active = live.stages.findIndex((x) => x.state === "run");
+      if (active >= 0) setStage(active, "run", d.text);
+      const last = live.log.at(-1) ?? "";
+      if (last.includes("home-log-plain") && d.text.startsWith(last.replace(/<[^>]+>/g, "").replace(/^\[\d+s\] /, "").slice(0, 12))) live.log.pop();
+      appendLog(`[${s}s] ${d.text}`);
+      return;
+    }
+    if (d.type === "preliminary") {
+      setStage(0, "done", undefined, "근거 찾음");
+      setStage(1, "done", `${s}초에 먼저 답`, "preliminary answer");
+      setStage(2, "run", "답의 주장마다 원문과 다시 대조하는 중");
+      appendLog(`[${s}s] preliminary answer`, "done");
+      if (d.response?.answer) {
+        $("answer").innerHTML = `<p class="home-answer-tag"><span class="ds-chip ds-chip--run">먼저 찾은 답 — 에이전트가 더 확인하는 중 · ${s}초</span></p><p>${renderAnswerText(d.response.answer)}</p>`;
+        scrollToEnd();
+      }
+      if (d.response?.results) renderSources(d.response.results);
+      return;
+    }
+    if (d.type === "revision") {
+      live.revisions.push(d.revision ?? {});
+      if (live.stages[1].state !== "done") { setStage(0, "done", undefined, "근거 찾음"); setStage(1, "done", undefined, "preliminary answer"); }
+      setStage(2, "run", `${live.revisions.length}건 고침 · ${d.revision?.reason ?? ""}`);
+      appendLog(`[${s}s] revision(${d.revision?.op ?? ""}) — ${d.revision?.reason ?? ""}`, "fix");
+      const tag = $("answer").querySelector(".home-answer-tag");
+      if (tag) tag.innerHTML = '<span class="ds-chip ds-chip--warn">고치는 중</span>';
+      $("answer").querySelectorAll(".home-fix-note").forEach((x) => x.remove());
+      $("answer").insertAdjacentHTML("beforeend", revisionNote());
+      return;
+    }
+    const response = d.response ?? d;
+    if (response.answer) {
+      setStage(0, "done", undefined, "근거 찾음");
+      if (live.stages[1].state !== "done") setStage(1, "done", "먼저 답 없이 바로 최종 답", "—");
+      setStage(2, "done", live.revisions.length ? `${live.revisions.length}건 고침` : "고칠 것 없음", live.revisions.length ? `revision ×${live.revisions.length}` : "그대로");
+      setStage(3, "done", `근거 ${response.results?.length ?? 0}건 · ${s}초`, "final answer");
+      appendLog(`[${s}s] final answer`, "done");
+      $("answer").innerHTML = `<p class="home-answer-tag"><span class="ds-chip ds-chip--ok">최종 답 · ${s}초</span></p><p>${renderAnswerText(response.answer)}</p>${revisionNote()}`;
+      if (response.results) renderSources(response.results);
+      scrollToEnd();
+    }
+  });
+  source.addEventListener("done", (e) => {
+    const d = JSON.parse(e.data);
+    live.finished = true;
+    live.failed = d.exitCode !== 0;
+    clearInterval(live.timer);
+    tick();
+    appendLog(`exit ${d.exitCode} · ${d.seconds}s${d.stderr?.length ? ` · ${d.stderr.join(" | ")}` : ""}`, live.failed ? "err" : "done");
+    if (live.failed) {
+      const active = live.stages.findIndex((x) => x.state === "run");
+      if (active >= 0) setStage(active, "err", "여기서 멈췄어요");
+      $("bar").classList.add("ds-progress--err");
+      $("answer").innerHTML = `<p class="home-answer-tag"><span class="ds-chip ds-chip--err">${icon("alert")}오류</span></p><p>답을 만들지 못했어요. 질문을 조금 바꿔 다시 물어봐 주세요</p>
+        <button class="ds-button ds-button--solid home-ask-again" type="button" data-again="${esc(question)}">${icon("retry")}다시 묻기</button>`;
+    } else {
+      const tag = $("answer").querySelector(".home-answer-tag .ds-chip--ok");
+      if (tag) tag.textContent = `최종 답 · ${d.seconds}초`;
+    }
+    setAgentState();
+    source.close();
+  });
+  source.onerror = () => {
+    if (live.finished) return;
+    source.close();
+    live.finished = true; live.failed = true;
+    clearInterval(live.timer);
+    setAgentState();
+    appendLog("연결이 끊겼어요", "err");
+  };
+}
+
+function renderChips() {
+  $("sampleChips").innerHTML = '<span class="ds-label">이렇게 물어보세요</span>' + SAMPLE_QUESTIONS.map((q) => `<button class="ds-chip home-ask-chip" type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join("");
+  $("mmRows").innerHTML = MULTIMODAL_TEST.map((r) => `<div class="app-mm-row"><b>「${esc(r.query)}」</b><span class="${r.warn ? "app-warn" : ""}">${r.warn ? "⚠ " : ""}${esc(r.hit)}</span><small>${esc(r.note)}</small><div class="app-mm-imgs">${r.images.map((src) => `<img loading="lazy" src="${src}" alt="" onerror="this.remove()">`).join("")}</div></div>`).join("");
+}
+
+function show(n) {
+  $("app").dataset.view = String(n === 4 ? 3 : n);
+  document.querySelectorAll("[data-go]").forEach((a) => a.classList.toggle("is-active", Number(a.dataset.go) === (n === 4 ? 3 : n)));
+  $("crumb").textContent = VIEW_NAMES[n] ?? VIEW_NAMES[1];
+  if (n !== 3 && n !== 4) $("scroll").scrollTop = 0;
+  if (n !== 4) closeDrawer();
+  if (n === 4 && state.lastResults.length) openCite(state.lastResults[0].number);
+}
+
+document.addEventListener("click", (e) => {
+  const cite = e.target.closest("[data-cite]");
+  if (cite) { openCite(cite.dataset.cite); return; }
+  const askChip = e.target.closest("[data-ask]");
+  if (askChip) { ask(askChip.dataset.ask); return; }
+  const again = e.target.closest("[data-again]");
+  if (again) { ask(again.dataset.again); return; }
+  const scene = e.target.closest("[data-open-scene]");
+  if (scene) { openScene(scene.dataset.openScene); return; }
+  const ref = e.target.closest("[data-ref]");
+  if (ref) { const [p, l] = refParts(ref.dataset.ref); showSource(p, l, l); return; }
+  const day = e.target.closest("[data-day]");
+  if (day) showSummary(day.dataset.day);
+});
+$("weekSummary").onclick = () => showSummary("week");
+$("drawerClose").onclick = closeDrawer;
+$("scrim").onclick = closeDrawer;
+$("askForm").onsubmit = (e) => { e.preventDefault(); ask($("qInput").value.trim()); };
+const route = () => show(Number(location.hash.slice(1)) || 1);
+window.addEventListener("hashchange", route);
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "Escape") closeDrawer();
+  if ("12356".includes(e.key) && e.key.length === 1) location.hash = e.key;
+});
+
+async function boot() {
+  route();
+  renderChips();
+  const getJson = async (url) => (await fetch(url)).json();
+  const [overview, signals, events] = await Promise.all([getJson("/api/overview"), getJson("/api/signals"), getJson("/api/events")]);
+  await Promise.all(SCENE_FILES_FOR_THUMBS.map(async (path) => {
+    const response = await fetch(`/api/source?path=${encodeURIComponent(path)}`);
+    if (response.ok) state.sceneFileLines[path] = (await response.text()).split("\n");
+  }));
+  Object.assign(state, { overview, signals, events, scenes: events.filter((e) => e.kind === "scene" && stillIdOf(e)).map(toScene) });
+  renderToday(); renderSignals(); renderWeek(); renderCams(); renderClips(); renderPublicVideo();
+}
+boot();

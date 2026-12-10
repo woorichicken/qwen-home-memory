@@ -5,386 +5,136 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>엄마 집 기억 — 부모님 집 영상·카톡·통화·진료 기록을 한 곳에</title>
 <link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/components.css">
+<link rel="stylesheet" href="/home.css">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<header>
-  <h1>엄마 집 기억</h1>
-  <p>부모님 집 CCTV 장면 · 가족 카톡 · 통화 음성 · 진료·약 문서를 한 색인에서 묻고, 하루·한 주로 보고, 평소와 다른 신호를 짚는다</p>
-  <div class="badges"><span class="badge">AutoRAG Agent 2.17.2</span><span class="badge">Qwen · qwen3.8-flash · qwen3-vl-plus · qwen3.8-omni-flash · text-embedding-v4</span><span class="badge">가상 데모 데이터</span></div>
-</header>
-<nav>
-  <button data-tab="today" class="on">오늘 한눈에</button>
-  <button data-tab="ask">질문</button>
-  <button data-tab="signals">평소와 다른 신호</button>
-  <button data-tab="timeline">한 주 타임라인</button>
-  <button data-tab="video">영상 장면 기록</button>
-</nav>
-<main>
-  <section id="today" class="on">
-    <div class="band" id="band">기록을 모으는 중…</div>
-    <div class="today-grid">
-      <div class="card"><h3>이번 주 평소와 다른 신호</h3><div class="big red" id="sigCount">-</div><ul id="sigList"></ul><p class="note" style="margin:8px 0 0"><a href="#" data-goto="signals">신호와 집 개선안 보기 →</a></p></div>
-      <div class="card"><h3>오늘 약 (<span id="todayLabel"></span>)</h3><div class="med"><span>아침 약</span><span id="medMorning">-</span></div><div class="med"><span>저녁 약</span><span id="medEvening">-</span></div><p class="note" style="margin:8px 0 0">가족방에서 약 시간을 묻고 엄마가 「먹었다」고 답한 줄</p></div>
-      <div class="card"><h3>마지막 장면</h3><div id="lastScene"></div></div>
-      <div class="card"><h3>마지막 통화</h3><div id="lastCall"></div></div>
+<div class="ds-app home-app" id="app" data-view="1">
+  <nav class="ds-rail" aria-label="화면">
+    <div class="ds-rail-stack">
+      <a class="ds-rail-btn" href="#1" data-go="1" title="오늘 한눈에 (1)"><svg><use href="/icons.svg#home"/></svg></a>
+      <a class="ds-rail-btn home-rail-sig" href="#2" data-go="2" title="평소와 다른 신호 (2)"><svg><use href="/icons.svg#pulse"/></svg><span class="home-rail-dot" id="navSig"></span></a>
+      <a class="ds-rail-btn" href="#3" data-go="3" title="질문 (3)"><svg><use href="/icons.svg#chat"/></svg></a>
+      <a class="ds-rail-btn" href="#5" data-go="5" title="한 주 타임라인 (5)"><svg><use href="/icons.svg#calendar"/></svg></a>
+      <a class="ds-rail-btn" href="#6" data-go="6" title="장면 기록 (6)"><svg><use href="/icons.svg#camera"/></svg></a>
+      <span class="ds-rail-rule"></span>
+      <span class="ds-rail-btn" title="모은 기록 — 카톡 · 통화 · 문서 · 장면"><svg><use href="/icons.svg#library"/></svg></span>
     </div>
-  </section>
+  </nav>
 
-  <section id="ask">
-    <div class="ask-row">
-      <input id="q" placeholder="예) 엄마 지난주에 약 제때 드셨어?" autocomplete="off">
-      <button id="go">묻기</button>
+  <main class="ds-main">
+    <div class="ds-main-fade"></div>
+    <div class="ds-bar-top">
+      <span class="ds-pill"><svg><use href="/icons.svg#menu3"/></svg><span>엄마 집 기억 · <b class="home-crumb" id="crumb">오늘 한눈에</b></span></span>
+      <span class="ds-pill ds-pill--float home-band" id="band">기록을 모으는 중…</span>
     </div>
-    <div class="chips" id="chips"></div>
-    <ol class="stages" id="stages">
-      <li data-stage="search"><b>1 · 찾기</b><span class="stage-note">카톡·통화·장면·문서를 하이브리드 검색</span><span class="stage-meta"></span></li>
-      <li data-stage="preliminary"><b>2 · 먼저 답</b><span class="stage-note">찾은 근거로 번호 인용 답을 먼저 냄</span><span class="stage-meta"></span></li>
-      <li data-stage="revision"><b>3 · 스스로 고침</b><span class="stage-note">주장마다 근거를 다시 대조해 고침</span><span class="stage-meta"></span></li>
-      <li data-stage="final"><b>4 · 최종 답</b><span class="stage-note">고친 답과 출처 확정</span><span class="stage-meta"></span></li>
-    </ol>
-    <div class="agent-log" id="log">AutoRAG 에이전트 호출 기록이 여기에 보입니다.</div>
-    <details class="mm-panel" id="mmPanel" open>
-      <summary><b>영상·그림 자체로 찾기</b> — AutoRAG native-multimodal(<code>google/embeddinggemma-2</code>) · 스파크 GPU <span class="mm-stamp">12-10 14:05 스파크 GPU 시험 결과 · 지금 이 질문을 보낸 것 아님</span></summary>
-      <p class="note">글로 바꾸지 않은 영상·그림 9개(AI Hub 167 낙상 100초 클립 · 집 CCTV 연출 영상 C1·C2 · 그림 6장)를 AutoRAG 가 직접 임베딩해 색인(103초 · GPU 93~96%) → <code>autorag lite retrieve</code> 한 번 8~9초. 영상은 30초 구간으로 찾습니다.</p>
-      <div class="mm-rows" id="mmRows"></div>
-    </details>
-    <div class="answer-grid">
-      <div><div class="answer" id="answer"></div></div>
-      <div><div class="sources" id="sources"></div></div>
+
+    <div class="home-scroll" id="scroll">
+      <section class="home-view home-col" data-for="1">
+        <header class="home-head">
+          <h1 class="home-title">오늘 한눈에 <span class="home-title-sub" id="todayLabel"></span></h1>
+          <p class="home-note"><span class="ds-chip">가상 데모 데이터</span>규칙으로 센 신호 — 의료 판단 아님. 걱정되는 신호는 진료 때 의사에게 전해 주세요.</p>
+        </header>
+        <div class="home-hello"><img class="home-capy" src="/assets/capybara/cap-03.png" alt="엄마 집 에이전트" onerror="this.remove()"><div class="ds-bubble ds-bubble--tail-bottom home-hello-bubble"><p id="hello"></p></div></div>
+        <div class="home-tones" id="sigTones"></div>
+        <a class="ds-button ds-button--soft home-more" href="#2">신호와 집 개선안 보기<svg><use href="/icons.svg#arrow"/></svg></a>
+        <div class="ds-sec-head"><span>오늘 약 <small>가족방에서 약 시간을 묻고 엄마가 답한 줄</small></span></div>
+        <div class="ds-rows" id="meds"></div>
+        <div class="ds-sec-head"><span>마지막 통화 <small>Qwen qwen3.8-omni-flash 받아쓰기</small></span></div>
+        <div class="ds-rows" id="lastCall"></div>
+        <p class="app-models">AutoRAG Agent 2.17.2 · Qwen qwen3.8-flash · qwen3-vl-plus · qwen3.8-omni-flash · text-embedding-v4</p>
+      </section>
+
+      <section class="home-view home-col" data-for="2">
+        <header class="home-head">
+          <h1 class="home-title">평소와 다른 신호 <span class="home-title-sub">12-01 ~ 12-07</span></h1>
+          <p class="home-note"><span class="ds-chip">가상 데모 데이터</span>모델이 아니라 기록 자체를 규칙으로 셉니다 — 의료 판단 아님. 신호를 누르면 오른쪽에 근거와 집 개선안이 열립니다.</p>
+        </header>
+        <div class="ds-rows home-sig-list" id="sigList"></div>
+      </section>
+
+      <section class="home-view home-chat" data-for="3 4">
+        <p class="ds-stamp">AutoRAG 에이전트 · 엄마 집 색인(카톡 · 통화 · 문서 · 장면)</p>
+        <div class="home-chips app-chips" id="sampleChips"></div>
+        <div class="ds-msg ds-msg--user" id="qMsg" hidden><div class="ds-bubble ds-bubble--user"><p id="q"></p></div></div>
+        <div class="ds-msg" id="agentMsg" hidden>
+          <article class="home-agent" id="agent">
+            <header class="home-agent-head"><span class="ds-tile ds-tile--run"><svg><use href="/icons.svg#sparkle"/></svg></span><span class="home-agent-title">AutoRAG 에이전트</span><span id="agentState"></span><span class="ds-chip app-engine" id="engine"></span><span class="home-elapsed" id="elapsed"></span></header>
+            <div class="ds-progress" id="bar"><i></i></div>
+            <p class="home-slow" id="slow"></p>
+            <div class="home-stages" id="stages"></div>
+            <details class="home-logbox" open><summary>진행 로그</summary><pre class="home-log" id="log"></pre></details>
+          </article>
+        </div>
+        <div class="ds-msg home-msg-agent" id="answerMsg" hidden><img class="home-face" src="/assets/capybara/capybara-face.png" alt="엄마 집 에이전트" onerror="this.remove()"><div class="ds-bubble ds-bubble--tail-bottom home-answer" id="answer"></div></div>
+        <div class="ds-msg ds-msg--cont home-sources" id="sources"></div>
+        <details class="ds-card app-mm" open>
+          <summary><b>영상·그림 자체로 찾기</b> — AutoRAG native-multimodal(<code>google/embeddinggemma-2</code>) · 스파크 GPU <span class="ds-chip">12-10 14:05 스파크 GPU 시험 결과 · 지금 이 질문을 보낸 것 아님</span></summary>
+          <p class="home-note">글로 바꾸지 않은 영상·그림 9개(AI Hub 167 낙상 100초 클립 · 집 CCTV 연출 영상 C1·C2 · 그림 6장)를 AutoRAG 가 직접 임베딩해 색인(103초 · GPU 93~96%) → <code>autorag lite retrieve</code> 한 번 8~9초. 영상은 30초 구간으로 찾습니다.</p>
+          <div class="app-mm-rows" id="mmRows"></div>
+        </details>
+      </section>
+
+      <section class="home-view home-wide" data-for="5">
+        <header class="home-head home-head--row">
+          <h1 class="home-title">한 주 타임라인 <span class="home-title-sub">12-01(화) ~ 12-07(월)</span></h1>
+          <div class="home-legend" id="legend"></div>
+          <button class="ds-button ds-button--soft" id="weekSummary" type="button"><svg><use href="/icons.svg#sparkle"/></svg>Qwen 한 주 요약</button>
+        </header>
+        <p class="home-note">날짜를 누르면 그날 기록을 Qwen qwen3.8-flash 가 출처와 함께 요약합니다 · 기록을 누르면 원문이 열립니다.</p>
+        <div class="ds-bubble app-summary" id="summary" hidden></div>
+        <div class="home-week" id="week"></div>
+      </section>
+
+      <section class="home-view home-wide" data-for="6">
+        <header class="home-head">
+          <h1 class="home-title">장면 기록 <span class="home-title-sub" id="camsSub"></span></h1>
+          <p class="home-note">그림·영상에서 뽑은 프레임을 Qwen <b>qwen3-vl-plus</b> 가 글로 적고, 그 글이 AutoRAG 색인에 들어갑니다. ⚠ 는 모델이 넘어짐·주저앉음으로 본 장면입니다. 집 CCTV 그림·영상은 시나리오를 AI 로 만든 연출(실제 촬영 아님)입니다.</p>
+        </header>
+        <div class="home-cams" id="cams"></div>
+        <div class="ds-sec-head"><span>집 CCTV 영상 <small>AI 연출 영상을 1초마다 Qwen VL 이 읽은 글</small></span></div>
+        <div class="app-clips" id="clips"></div>
+        <div class="ds-sec-head"><span>공개 시험 영상 — AI Hub 167 「시니어 이상행동 영상」 샘플 <small>출처: 한국지능정보사회진흥원 AI Hub · 공용 실내 낙상 연출 · ⚠ 구간</small></span></div>
+        <div class="app-frames" id="fallFrames"></div>
+        <details class="app-allframes"><summary>공개 시험 영상 전체 프레임 기록</summary><div class="app-frames app-frames--small" id="frames"></div></details>
+      </section>
     </div>
-  </section>
 
-  <section id="signals">
-    <p class="note">규칙으로 고른 신호입니다(모델이 아니라 기록 자체를 셉니다). 근거 줄을 누르면 원문이 열립니다.<br><span class="kind scene">집 CCTV</span>는 시나리오 장면을 AI 로 만든 연출 그림을 Qwen VL 이 읽고 쓴 글입니다(실제 촬영 아님). 공개 낙상 영상(AI Hub)에서 Qwen VL 이 잡은 장면은 「영상 장면 기록」 탭에 있습니다.</p>
-    <div class="signals" id="signalCards"></div>
-  </section>
-
-  <section id="timeline">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <button class="btn" id="weekSummary">Qwen 한 주 요약</button>
-      <label style="font-size:13px"><input type="checkbox" id="allKakao"> 카톡 전체 보기</label>
-      <span class="note" style="margin:0">날짜 이름을 누르면 그날 요약 · 기록을 누르면 원문</span>
+    <div class="ds-composer-dock home-dock" data-for="3 4">
+      <div class="home-dock-col">
+        <form class="ds-composer" id="askForm">
+          <input class="ds-composer-input" id="qInput" placeholder="엄마 집 기록에 물어보기 — 예) 엄마 지난주에 약 제때 드셨어?" aria-label="질문" autocomplete="off">
+          <button class="ds-icon-btn ds-icon-btn--solid" type="submit" aria-label="묻기"><svg><use href="/icons.svg#send"/></svg></button>
+        </form>
+      </div>
     </div>
-    <div class="legend"><span><span class="kind scene">집 CCTV</span>AI 연출 그림 → Qwen VL 장면 글</span><span><span class="kind kakao">카톡</span>가족방</span><span><span class="kind call">통화</span>Qwen 받아쓰기</span><span><span class="kind visit">일지</span>요양보호사</span><span><span class="kind doc">문서</span>진료·약</span></div>
-    <div class="summary" id="summary" hidden></div>
-    <div class="week" id="week"></div>
-  </section>
+  </main>
 
-  <section id="video">
-    <p class="note">서비스가 영상에서 프레임을 뽑고(ffmpeg, 긴 변 768px) Qwen <b>qwen3-vl-plus</b> 가 프레임마다 장면을 글로 적었습니다. 이 글이 AutoRAG 색인에 들어갑니다. ⚠ 은 모델이 넘어짐·주저앉음으로 본 프레임.<br>영상 출처: 한국지능정보사회진흥원 AI Hub 「시니어 이상행동 영상」 샘플(공용 실내 낙상 연출). 집 CCTV 장면 C1~C8 과 영상은 시나리오를 AI 로 만든 <b>연출</b>(실제 촬영 아님)이고, 글은 같은 방식으로 Qwen VL 이 썼습니다.</p>
-    <div id="homeStillsBlock" hidden>
-      <h3 class="section-title">집 CCTV 장면 C1~C8 — AI 연출 그림을 Qwen VL 이 읽은 글</h3>
-      <div class="frames stills" id="homeStills"></div>
+  <aside class="ds-panel home-panel" aria-label="오른쪽 패널">
+    <div class="ds-panel-scroll">
+      <div data-for="1">
+        <div class="ds-sec-head"><span>마지막 장면</span><a class="ds-button ds-button--ghost" href="#6">장면 기록</a></div>
+        <div id="lastScene"></div>
+        <div class="ds-sec-head"><span>오늘 가족방 <small id="todayKakaoCount"></small></span></div>
+        <div class="ds-rows" id="todayKakao"></div>
+      </div>
+      <div data-for="2" id="sigDetail"></div>
+      <div data-for="3 4">
+        <div class="ds-sec-head"><span>이 답의 근거 <small id="srcCount"></small></span></div>
+        <p class="ds-empty home-src-wait" id="srcWait"><svg class="ds-empty-icon"><use href="/icons.svg#quote"/></svg>답이 나오면 근거가 여기 모입니다</p>
+        <div id="srcDone" hidden><div class="ds-rows" id="srcRows"></div>
+        <p class="home-panel-foot">번호를 누르면 원문이 열립니다 · <b>esc</b> 닫기</p></div>
+      </div>
     </div>
-    <div id="homeClipsBlock" hidden>
-      <h3 class="section-title">집 CCTV 영상 — AI 연출 영상을 1초마다 Qwen VL 이 읽은 글</h3>
-      <div class="frames clips" id="homeClips"></div>
-    </div>
-    <h3 class="section-title">⚠ 공개 시험 영상(AI Hub 167)에서 모델이 넘어짐으로 본 구간</h3>
-    <div class="frames focus" id="fallFrames"></div>
-    <h3 class="section-title">공개 시험 영상 전체 프레임 기록</h3>
-    <div class="frames" id="frames"></div>
-  </section>
-</main>
-<aside class="drawer" id="drawer"><header><b id="drawerTitle"></b><button id="drawerClose">닫기</button></header><div class="body"><div id="drawerMedia"></div><pre id="drawerText"></pre></div></aside>
+  </aside>
 
-<script>
-const SAMPLE_QUESTIONS = [
-  "엄마 지난주에 약 제때 드셨어?",
-  "엄마 이번 주에 넘어진 적 있어?",
-  "엄마 12-04 저녁 약 드셨어?",
-  "어지럽다고 한 날 밤 영상에 무슨 일이 있었어?",
-  "혈압약이 언제 어떻게 바뀌었어?",
-  "왜 엄마는 밤에 깜깜한 복도로 다녀?",
-  "어르신이 넘어진 장면 영상 몇 초야?",
-];
-const KIND_LABEL = { kakao: "카톡", call: "통화", scene: "집 CCTV(연출)", visit: "일지", doc: "문서", video: "영상 프레임" };
-const DAYS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"];
-const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
-
-const $ = (id) => document.getElementById(id);
-const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const kindOfPath = (p) => p.includes("/kakao/") ? "kakao" : p.includes("/calls/") ? "call" : p.includes("/scenes/") ? "scene" : p.includes("방문일지") ? "visit" : "doc";
-const relPath = (p) => p.slice(p.indexOf("corpus/"));
-
-function openTab(tab) {
-  document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("on", x.dataset.tab === tab));
-  document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === tab));
-}
-document.querySelectorAll("nav button").forEach((b) => b.onclick = () => openTab(b.dataset.tab));
-document.addEventListener("click", (e) => {
-  const link = e.target.closest("[data-goto]");
-  if (link) { e.preventDefault(); openTab(link.dataset.goto); }
-});
-
-async function loadOverview() {
-  const d = await (await fetch("/api/overview")).json();
-  const s = d.sources;
-  $("band").innerHTML = `<span>카톡 <b>${s.kakaoLines}</b>줄</span><span class="sep">·</span><span>통화 <b>${s.calls}</b>건</span><span class="sep">·</span><span>진료·약·일지 문서 <b>${s.docs}</b>개</span><span class="sep">·</span><span>집 CCTV 장면 <b>${s.scenes}</b>개</span><span class="sep">·</span><span>시험 영상 프레임 <b>${s.videoFrames}</b>장</span><span class="to">→ AutoRAG 한 색인</span>`;
-  $("sigCount").textContent = `${d.signals.total}건`;
-  $("sigList").innerHTML = d.signals.titles.map((t) => `<li style="color:${t.severity === "red" ? "var(--red)" : "inherit"}">${escapeHtml(t.title)}</li>`).join("");
-  const weekday = WEEKDAY[new Date(d.today + "T12:00").getDay()];
-  $("todayLabel").textContent = `${d.today.slice(5)}(${weekday})`;
-  const med = (e) => e ? `<span class="ok" title="${escapeHtml(e.ref)}">✔ ${e.at.slice(11)} 「${escapeHtml(e.text)}」</span>` : '<span class="no">카톡 기록 없음</span>';
-  $("medMorning").innerHTML = med(d.meds.morning);
-  $("medEvening").innerHTML = med(d.meds.evening);
-  const sc = d.lastScene;
-  $("lastScene").innerHTML = sc ? `${sc.stillId ? `<img src="/stills/${sc.stillId}.png" onerror="this.remove()">` : ""}<b>${sc.at.slice(5).replace("T", " ")} · ${escapeHtml(sc.who)}</b><br><span style="font-size:13px">${escapeHtml(sc.text)}</span>` : "";
-  const call = d.lastCall;
-  $("lastCall").innerHTML = call ? `<b>${call.at.slice(5).replace("T", " ")}</b> · Qwen 받아쓰기<audio controls src="${call.audio}" style="width:100%;margin:8px 0"></audio><span style="font-size:13px">${escapeHtml(call.text.slice(0, 160))}…</span>` : "";
-}
-
-const SCENE_ID_IN_LINE = /장면 (C\d+) —/;
-const VIDEO_OFFSET_IN_LINE = /^- \[(\d{2}):(\d{2})\]/;
-
-async function showSource(path, lineStart, lineEnd) {
-  const text = await (await fetch(`/api/source?path=${encodeURIComponent(path)}`)).text();
-  const lines = text.split("\n");
-  const focusLine = lineStart ? lines[lineStart - 1] ?? "" : "";
-  const sceneId = SCENE_ID_IN_LINE.exec(focusLine)?.[1];
-  const videoOffset = VIDEO_OFFSET_IN_LINE.exec(focusLine);
-  let media = "";
-  if (sceneId && path.endsWith("home-cctv.md")) media = `<img src="/stills/${sceneId}.png" onerror="this.remove()">`;
-  if (videoOffset) media = `<img src="/frames/aihub167-fall/${String(Number(videoOffset[1]) * 60 + Number(videoOffset[2])).padStart(4, "0")}.jpg">`;
-  const audio = /^corpus\/calls\/(call-\d{8}-\d{4})\.md$/.exec(path);
-  if (audio) media = `<audio controls src="/calls/${audio[1]}.m4a" style="width:100%;margin-bottom:10px"></audio>`;
-  $("drawerTitle").textContent = path + (lineStart ? ` · ${lineStart}${lineEnd && lineEnd !== lineStart ? `~${lineEnd}` : ""}행` : "");
-  $("drawerMedia").innerHTML = media;
-  $("drawerText").innerHTML = lines.map((line, i) => {
-    const n = i + 1;
-    const html = `${String(n).padStart(3, " ")}  ${escapeHtml(line)}`;
-    return lineStart && n >= lineStart && n <= (lineEnd ?? lineStart) ? `<mark>${html}</mark>` : html;
-  }).join("\n");
-  $("drawer").classList.add("open");
-  const mark = $("drawerText").querySelector("mark");
-  if (mark) mark.scrollIntoView({ block: "center" });
-}
-$("drawerClose").onclick = () => $("drawer").classList.remove("open");
-
-function renderAnswer(text) {
-  return escapeHtml(text)
-    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
-    .replace(/\[(\d+)\]/g, '<span class="cite" data-n="$1">$1</span>')
-    .replace(/\n/g, "<br>");
-}
-
-const sceneFileLines = {};
-const SCENE_FILES_FOR_THUMBS = ["corpus/scenes/home-cctv.md", "corpus/scenes/home-cctv-video.md", "corpus/scenes/aihub167-fall.md"];
-const MAX_THUMBS = 4;
-SCENE_FILES_FOR_THUMBS.forEach(async (path) => {
-  const response = await fetch(`/api/source?path=${encodeURIComponent(path)}`);
-  if (response.ok) sceneFileLines[path] = (await response.text()).split("\n");
-});
-
-function thumbForLine(path, line) {
-  const still = /장면 (C\d+) —/.exec(line);
-  if (path.endsWith("home-cctv.md") && still) return { src: `/stills/${still[1]}.png`, label: still[1] };
-  const clip = /CCTV 영상 (C\d+) \[\+(\d+)초\]/.exec(line);
-  if (clip) return { src: `/frames/home-${clip[1]}/${clip[2].padStart(4, "0")}.jpg`, label: `${clip[1]} +${clip[2]}초` };
-  const video = /^- \[(\d{2}):(\d{2})\]/.exec(line);
-  if (video) return { src: `/frames/aihub167-fall/${String(Number(video[1]) * 60 + Number(video[2])).padStart(4, "0")}.jpg`, label: `${video[1]}:${video[2]}` };
-  return null;
-}
-
-function citationThumbs(path, locations) {
-  const lines = sceneFileLines[path];
-  if (!lines) return "";
-  const thumbs = [];
-  for (const { lineStart, lineEnd } of locations) {
-    for (let n = lineStart; n <= (lineEnd ?? lineStart) && thumbs.length < MAX_THUMBS * 3; n++) {
-      const line = lines[n - 1] ?? "";
-      const thumb = thumbForLine(path, line);
-      if (thumb) thumbs.push({ ...thumb, warn: line.includes("⚠") });
-    }
-  }
-  const picked = [...thumbs.filter((t) => t.warn), ...thumbs.filter((t) => !t.warn)].slice(0, MAX_THUMBS);
-  if (picked.length === 0) return "";
-  return `<div class="thumbs">${picked.map((t) => `<figure class="${t.warn ? "warn" : ""}"><img loading="lazy" src="${t.src}" onerror="this.parentElement.remove()"><figcaption>${t.warn ? "⚠ " : ""}${escapeHtml(t.label)}</figcaption></figure>`).join("")}</div>`;
-}
-
-function renderSources(results) {
-  $("sources").innerHTML = results.map((r) => {
-    const path = relPath(r.source ?? "");
-    const loc = (r.locations ?? []).map((l) => `${l.lineStart}~${l.lineEnd}행`).join(", ");
-    return `<div class="source" data-n="${r.number}" data-path="${escapeHtml(path)}" data-line="${r.locations?.[0]?.lineStart ?? ""}" data-end="${r.locations?.[0]?.lineEnd ?? ""}">
-      <span class="cite">${r.number}</span> <span class="kind ${kindOfPath(path)}">${KIND_LABEL[kindOfPath(path)]}</span><b>${escapeHtml(r.title ?? path)}</b>
-      <div class="loc">${escapeHtml(path)}${loc ? " · " + loc : ""}</div><div>${escapeHtml(r.summary ?? "")}</div>${citationThumbs(path, r.locations ?? [])}</div>`;
-  }).join("");
-  document.querySelectorAll(".source").forEach((el) => el.onclick = () => {
-    document.querySelectorAll(".source").forEach((x) => x.classList.toggle("hl", x === el));
-    showSource(el.dataset.path, Number(el.dataset.line) || undefined, Number(el.dataset.end) || undefined);
-  });
-}
-
-let currentAsk;
-function ask(question) {
-  if (!question) return;
-  currentAsk?.close();
-  $("q").value = question;
-  $("answer").innerHTML = '<span class="tag">AutoRAG 에이전트가 카톡·통화·장면·문서를 찾고 있습니다…</span>';
-  $("sources").innerHTML = ""; $("drawer").classList.remove("open");
-  const log = $("log"); log.innerHTML = "";
-  const started = Date.now();
-  const stage = (name, state, meta) => {
-    const el = document.querySelector(`#stages [data-stage="${name}"]`);
-    el.className = state;
-    if (meta !== undefined) el.querySelector(".stage-meta").textContent = meta;
-  };
-  let revisions = 0;
-  ["search", "preliminary", "revision", "final"].forEach((n) => stage(n, "", ""));
-  stage("search", "active", "시작");
-  let progressLine;
-  const append = (html, cls) => { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
-  const source = new EventSource(`/api/ask?q=${encodeURIComponent(question)}`);
-  currentAsk = source;
-  source.addEventListener("start", (e) => { const d = JSON.parse(e.data); append(`$ ${escapeHtml(d.command)}   # engine: ${escapeHtml(d.host)} · model: qwen/${escapeHtml(d.model)}`, "cmd"); });
-  source.addEventListener("agent", (e) => {
-    const d = JSON.parse(e.data);
-    const seconds = Math.round((Date.now() - started) / 1000);
-    if (d.type === "progress") {
-      stage("search", document.querySelector('#stages [data-stage="preliminary"]').className ? "done" : "active", `${seconds}초 · ${d.text.slice(0, 28)}`);
-      if (!progressLine || !d.text.startsWith(progressLine.dataset.text ?? "\u0000")) progressLine = append("");
-      progressLine.dataset.text = d.text;
-      progressLine.textContent = `[${seconds}s] ${d.text}`;
-      return;
-    }
-    progressLine = undefined;
-    if (d.type === "preliminary") { stage("search", "done"); stage("preliminary", "done", `${seconds}초`); stage("revision", "active", "근거 대조 중"); }
-    if (d.type === "revision") { revisions += 1; stage("search", "done"); stage("revision", "active", `${revisions}건 고침 · ${seconds}초`); }
-    if (!d.type && d.answer) { stage("search", "done"); stage("preliminary", "done"); stage("revision", "done", revisions ? `${revisions}건 고침` : "고칠 것 없음"); stage("final", "done", `${seconds}초`); }
-    const label = d.type === "revision" ? `revision(${d.revision?.op}) — ${d.revision?.reason ?? ""}` : d.type === "preliminary" ? "preliminary answer" : d.answer ? "final answer" : (d.type ?? "event");
-    append(`[${seconds}s] ${escapeHtml(label)}`, "done");
-    const response = d.response ?? d;
-    if (response.answer) {
-      $("answer").innerHTML = `<div class="tag">${d.type === "preliminary" ? "먼저 찾은 답 — 에이전트가 더 확인하는 중" : "최종 답"} · ${seconds}초</div>` + renderAnswer(response.answer);
-      document.querySelectorAll("#answer .cite").forEach((c) => c.onclick = () => document.querySelector(`.source[data-n="${c.dataset.n}"]`)?.click());
-    }
-    if (response.results) renderSources(response.results);
-  });
-  source.addEventListener("done", (e) => {
-    const d = JSON.parse(e.data);
-    if (d.exitCode !== 0) stage("final", "failed", `exit ${d.exitCode}`);
-    append(`exit ${d.exitCode} · ${d.seconds}s${d.stderr?.length ? " · " + escapeHtml(d.stderr.join(" | ")) : ""}`, "done");
-    const tag = document.querySelector("#answer .tag");
-    if (tag && d.exitCode === 0) tag.textContent = `최종 답 · ${d.seconds}초`;
-    source.close();
-  });
-  source.onerror = () => source.close();
-}
-
-$("chips").innerHTML = SAMPLE_QUESTIONS.map((q) => `<span class="chip">${escapeHtml(q)}</span>`).join("");
-document.querySelectorAll(".chip").forEach((c) => c.onclick = () => ask(c.textContent));
-$("go").onclick = () => ask($("q").value.trim());
-$("q").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) ask($("q").value.trim()); };
-
-const refParts = (ref) => { const i = ref.lastIndexOf(":"); return [ref.slice(0, i), Number(ref.slice(i + 1))]; };
-
-async function loadSignals() {
-  const signals = await (await fetch("/api/signals")).json();
-  $("signalCards").innerHTML = signals.map((s) => `<div class="signal ${s.severity}">
-    <h3>${escapeHtml(s.title)}</h3>
-    <div class="row">평소: ${escapeHtml(s.usual)}</div><div class="row">이번 주: <b>${escapeHtml(s.thisWeek)}</b></div>
-    <ul>${s.evidence.map((e) => `<li class="ev" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${escapeHtml(e.label ?? e.at.slice(5).replace("T", " "))}</span>${escapeHtml(e.text.slice(0, 70))}</li>`).join("")}</ul>
-    <div class="fix">집 개선안 · ${s.homeFixes.map(escapeHtml).join(" · ")}</div></div>`).join("");
-  document.querySelectorAll("#signalCards .ev").forEach((el) => el.onclick = () => { const [p, n] = refParts(el.dataset.ref); showSource(p, n); });
-  return signals;
-}
-
-let timelineEvents = [];
-let signalRefs = new Set();
-let flaggedDays = new Set();
-
-async function loadTimeline(signals) {
-  timelineEvents = await (await fetch("/api/events")).json();
-  signalRefs = new Set(signals.flatMap((s) => s.evidence.map((e) => e.ref)));
-  flaggedDays = new Set(signals.flatMap((s) => s.evidence.map((e) => e.day)));
-  renderWeek();
-}
-
-function renderWeek() {
-  const showAllKakao = $("allKakao").checked;
-  $("week").innerHTML = DAYS.map((day) => {
-    const weekday = WEEKDAY[new Date(day + "T12:00").getDay()];
-    const all = timelineEvents.filter((e) => e.day === day);
-    const items = all.filter((e) => (showAllKakao || e.kind !== "kakao" || signalRefs.has(e.ref)) && (e.kind !== "video" || signalRefs.has(e.ref)));
-    const hidden = all.length - items.length;
-    return `<div class="day ${flaggedDays.has(day) ? "flag" : ""}"><h4><a href="#" data-day="${day}">${day.slice(5)}(${weekday})</a><span class="note" style="margin:0">${hidden ? `카톡 ${hidden}줄 접힘` : all.length}</span></h4>
-      ${items.map((e) => `<div class="ev ${signalRefs.has(e.ref) ? "sig" : ""}" data-ref="${escapeHtml(e.ref)}"><span class="kind ${e.kind}">${KIND_LABEL[e.kind]}</span><span class="t">${e.at.slice(11)}</span>${e.kind === "kakao" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : e.kind === "scene" ? `<b>${escapeHtml(e.who ?? "")}</b> ` : ""}${escapeHtml(e.text.slice(0, 80))}${e.kind === "scene" && e.ref.includes("home-cctv.md") ? `<img class="thumb" loading="lazy" src="/stills/${(/\b(C\d+)\b/.exec(e.who ?? "") ?? [])[1]}.png" onerror="this.remove()">` : ""}</div>`).join("")}</div>`;
-  }).join("");
-  document.querySelectorAll("#week .ev").forEach((el) => el.onclick = () => { const [p, n] = refParts(el.dataset.ref); showSource(p, n); });
-  document.querySelectorAll("#week a[data-day]").forEach((a) => a.onclick = (e) => { e.preventDefault(); summarize(a.dataset.day); });
-}
-$("allKakao").onchange = renderWeek;
-
-async function summarize(range) {
-  const box = $("summary");
-  box.hidden = false;
-  box.textContent = `Qwen 이 ${range === "week" ? "한 주" : range} 기록을 요약하는 중…`;
-  const d = await (await fetch(`/api/summary?range=${range}`)).json();
-  box.textContent = d.error ? `요약 실패: ${d.error}` : `Qwen ${d.model} · ${range === "week" ? "한 주" : range} 요약\n${d.summary}`;
-}
-$("weekSummary").onclick = () => summarize("week");
-
-const FALL_CONTEXT_FRAMES = 2;
-
-function frameCard([, m, s, desc]) {
-  const second = Number(m) * 60 + Number(s);
-  return `<div class="frame ${desc.includes("⚠") ? "warn" : ""}"><img loading="lazy" src="/frames/aihub167-fall/${String(second).padStart(4, "0")}.jpg"><div><b>${m}:${s}</b> ${escapeHtml(desc)}</div></div>`;
-}
-
-async function loadFrames() {
-  const text = await (await fetch("/api/scenes/aihub167-fall")).text();
-  const lines = [...text.matchAll(/^- \[(\d{2}):(\d{2})\] (.+)$/gm)];
-  const warnIndexes = lines.map((l, i) => (l[3].includes("⚠") ? i : -1)).filter((i) => i >= 0);
-  const focus = warnIndexes.length
-    ? lines.slice(Math.max(0, warnIndexes[0] - FALL_CONTEXT_FRAMES), warnIndexes.at(-1) + FALL_CONTEXT_FRAMES + 1)
-    : [];
-  $("fallFrames").innerHTML = focus.map(frameCard).join("") || '<p class="note">넘어짐으로 본 프레임이 없습니다.</p>';
-  $("frames").innerHTML = lines.map(frameCard).join("");
-}
-
-const HOME_SCENE_LINE = /^- (\d{4}-\d{2}-\d{2})\((.)\) (\d{2}:\d{2}) · ([^·]+) · 장면 (C\d+) — (.+)$/gm;
-
-async function loadHomeStills() {
-  const response = await fetch("/api/scenes/home-cctv");
-  if (!response.ok) return;
-  const scenes = [...(await response.text()).matchAll(HOME_SCENE_LINE)];
-  if (scenes.length === 0) return;
-  $("homeStillsBlock").hidden = false;
-  $("homeStills").innerHTML = scenes.map(([, day, weekday, time, place, id, desc]) =>
-    `<div class="frame ${desc.includes("⚠") ? "warn" : ""}"><img loading="lazy" src="/stills/${id}.png" onerror="this.onerror=null;this.src='/stills/${id}.jpg'"><div><b>${id} · ${day.slice(5)}(${weekday}) ${time} · ${escapeHtml(place.trim())}</b><br>${escapeHtml(desc)}</div></div>`).join("");
-}
-
-const SHOWN_CLIPS = ["C3", "C7"];
-const MULTIMODAL_TEST = [
-  { query: "어르신이 넘어진 장면", hit: "AI Hub 167 낙상 클립 0:50–1:20 (원본 250~280초) · 1위", note: "정답 라벨 260~262초 · 눈으로 본 넘어짐 269~270초 둘 다 구간 안", images: ["/frames/aihub167-fall/0260.jpg", "/frames/aihub167-fall/0270.jpg"], warn: true },
-  { query: "화장실 문 앞 주저앉음", hit: "bathroom-ir.jpg · 1위", note: "C7 그림은 이 시험 색인에 없었음", images: ["/mm/bathroom-ir.jpg"], warn: true },
-  { query: "부엌에서 낮에 요리", hit: "C1.png · kitchen-day.jpg", note: "그림만 보고 찾음(글 설명 없음)", images: ["/stills/C1.png", "/mm/kitchen-day.jpg"], warn: false },
-];
-$("mmRows").innerHTML = MULTIMODAL_TEST.map((r) => `<div class="mm-row"><div class="mm-q">「${escapeHtml(r.query)}」</div><div class="mm-hit"><b>${r.warn ? "⚠ " : ""}${escapeHtml(r.hit)}</b><br><span class="note">${escapeHtml(r.note)}</span></div><div class="mm-imgs">${r.images.map((src) => `<img loading="lazy" src="${src}" onerror="this.remove()">`).join("")}</div></div>`).join("");
-const HOME_CLIP_LINE = /^- (\d{4}-\d{2}-\d{2})\((.)\) (\d{2}:\d{2}) · (.+?) CCTV 영상 (C\d+) \[\+(\d+)초\] (.+)$/gm;
-
-async function loadHomeClips() {
-  const response = await fetch("/api/scenes/home-cctv-video");
-  if (!response.ok) return;
-  const clips = new Map();
-  for (const [, day, weekday, time, place, id, offset, desc] of (await response.text()).matchAll(HOME_CLIP_LINE)) {
-    if (!clips.has(id)) clips.set(id, { day, weekday, time, place, lines: [] });
-    clips.get(id).lines.push({ offset, desc });
-  }
-  const shown = [...clips].filter(([id]) => SHOWN_CLIPS.includes(id));
-  if (shown.length === 0) return;
-  $("homeClipsBlock").hidden = false;
-  $("homeClips").innerHTML = shown.map(([id, c]) =>
-    `<div class="frame ${c.lines.some((l) => l.desc.includes("⚠")) ? "warn" : ""}"><video controls muted playsinline preload="metadata" src="/clips/${id}.mp4"></video><div><b>${id} · ${c.day.slice(5)}(${c.weekday}) ${c.time} · ${escapeHtml(c.place)}</b><ol class="clip-lines">${c.lines.map((l) => `<li class="${l.desc.includes("⚠") ? "warn" : ""}"><span class="t">+${l.offset}초</span>${escapeHtml(l.desc)}</li>`).join("")}</ol></div></div>`).join("");
-}
-
-loadOverview();
-loadHomeClips();
-loadHomeStills();
-loadSignals().then(loadTimeline);
-loadFrames();
-</script>
+  <div class="ds-scrim home-scrim" id="scrim"></div>
+  <aside class="ds-drawer home-drawer" id="drawer" aria-label="근거 원문">
+    <header class="ds-drawer-head home-drawer-head"><span class="home-drawer-title" id="drawerTitle"></span><button class="ds-icon-btn ds-icon-btn--lg" id="drawerClose" aria-label="닫기"><svg><use href="/icons.svg#close"/></svg></button></header>
+    <div class="ds-drawer-scroll home-drawer-body" id="drawerBody"></div>
+  </aside>
+</div>
+<script src="/app.js"></script>
 </body>
 </html>

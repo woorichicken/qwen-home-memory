@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<!-- 아이콘은 원본을 옮기지 않고 같은 크기·선 굵기로 새로 그렸다(24 칸, 선 1.6). -->
+<symbol id="chat" viewBox="0 0 24 24"><path d="M12 4.5c4.6 0 8 3 8 6.8s-3.4 6.8-8 6.8c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.2 4 11.3 4 7.5 7.4 4.5 12 4.5Z"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+<symbol id="feed" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2.5"/><path d="M8.5 4v16M11.5 8.5h4.5M11.5 12h4.5"/></symbol>
+<symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6v.5h5.4V16c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3.5Z"/></symbol>
+<symbol id="goal" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+<symbol id="library" viewBox="0 0 24 24"><circle cx="7.5" cy="7.5" r="3"/><path d="m16.5 4 3.5 6h-7Z"/><rect x="4.5" y="13.5" width="6" height="6" rx="1.5"/><circle cx="16.5" cy="16.5" r="3"/></symbol>
+<symbol id="plus-square" viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 4v10m-4-4 4 4 4-4M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 15V5m-4 4 4-4 4 4M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+<symbol id="menu2" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
+<symbol id="menu3" viewBox="0 0 20 20"><path d="M3.5 6h13M3.5 10h13M3.5 14h13"/></symbol>
+<symbol id="plus" viewBox="0 0 18 18"><path d="M9 3v12M3 9h12"/></symbol>
+<symbol id="mic" viewBox="0 0 18 18"><rect x="6.5" y="2" width="5" height="9" rx="2.5"/><path d="M4 8.5a5 5 0 0 0 10 0M9 13.5V16"/></symbol>
+<symbol id="send" viewBox="0 0 18 18"><path d="M9 14.5v-11M4.5 8 9 3.5 13.5 8"/></symbol>
+<symbol id="clip" viewBox="0 0 18 18"><path d="m14.5 8.5-5.6 5.6a3.5 3.5 0 0 1-5-5l6-6a2.3 2.3 0 0 1 3.3 3.3l-6 6a1.2 1.2 0 0 1-1.7-1.7l5.5-5.5"/></symbol>
+<symbol id="close" viewBox="0 0 21 21"><path d="m5 5 11 11M16 5 5 16"/></symbol>
+<symbol id="chev" viewBox="0 0 15 15"><path d="m3.5 5.5 4 4 4-4"/></symbol>
+<symbol id="list" viewBox="0 0 15 15"><path d="M5 4h7.5M5 7.5h7.5M5 11h7.5M2.5 4h.5M2.5 7.5h.5M2.5 11h.5"/></symbol>
+<symbol id="shield" viewBox="0 0 15 15"><path d="M7.5 1.8 12.5 3.6v3.6c0 3-2.2 5.2-5 6-2.8-.8-5-3-5-6V3.6Z"/><path d="m5.3 7.4 1.6 1.6 2.9-3"/></symbol>
+<symbol id="quote" viewBox="0 0 15 15"><path d="M3 3.5h9v6H7l-3 2.5v-2.5H3Z"/></symbol>
+<symbol id="check-circle" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.2"/><path d="m6 9.2 2 2 4-4.3"/></symbol>
+<symbol id="alert" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.2"/><path d="M9 5.5v4.2M9 12.3v.2"/></symbol>
+<symbol id="retry" viewBox="0 0 18 18"><path d="M14 9a5 5 0 1 1-1.5-3.6M14 3.5v3h-3"/></symbol>
+<symbol id="doc" viewBox="0 0 18 18"><path d="M5 2.5h5.5L14 6v9.5H5Z"/><path d="M10.5 2.5V6H14M7.5 9.5h4M7.5 12h4"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h4l2 2h7A1.5 1.5 0 0 1 20 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z"/></symbol>
+<symbol id="link" viewBox="0 0 18 18"><path d="M7.5 10.5a3 3 0 0 0 4.2 0l2.3-2.3a3 3 0 0 0-4.2-4.2l-.8.8M10.5 7.5a3 3 0 0 0-4.2 0L4 9.8A3 3 0 0 0 8.2 14l.8-.8"/></symbol>
+<symbol id="tool" viewBox="0 0 18 18"><path d="M11.5 3a3.5 3.5 0 0 0-3.3 4.6L3.5 12.3a1.4 1.4 0 0 0 2 2l4.7-4.7A3.5 3.5 0 0 0 14.8 6.4l-2 2-1.9-.4-.4-1.9 2-2c-.3 0-.6-.1-1-.1Z"/></symbol>
+<symbol id="bolt" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/><path d="M8.8 3.8 5.6 8.6h2.6l-.9 3.6 3.2-4.8H7.9Z" style="fill:var(--color-on-color);stroke:none"/></symbol>
+<symbol id="pencil" viewBox="0 0 15 15"><path d="M9.8 2.8 12.2 5.2 5.5 11.9 2.6 12.4 3.1 9.5Z"/></symbol>
+<symbol id="more" viewBox="0 0 18 18"><path d="M4.5 9h.1M9 9h.1M13.5 9h.1" style="stroke-width:var(--stroke-dot)"/></symbol>
+<symbol id="pick" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"/><path d="m5 8.2 2 2 4-4.2"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M4.5 11 12 4.5l7.5 6.5V19a1 1 0 0 1-1 1h-4v-5h-5v5h-4a1 1 0 0 1-1-1Z"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M3.5 12h4l2-5 4 10 2-5h5"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="4.5" y="5.5" width="15" height="14" rx="2.5"/><path d="M4.5 10h15M9 3.5v4M15 3.5v4"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><rect x="3.5" y="7" width="12" height="10" rx="2"/><path d="m15.5 10.5 5-3v9l-5-3"/></symbol>
+<symbol id="pill" viewBox="0 0 18 18"><rect x="2.6" y="6.2" width="12.8" height="5.6" rx="2.8" transform="rotate(-35 9 9)"/><path d="m7.2 6.4 3.6 5.2"/></symbol>
+<symbol id="phone" viewBox="0 0 18 18"><path d="M5.2 2.8h-1A1.4 1.4 0 0 0 2.8 4.3c.3 5.8 5 10.6 10.9 10.9a1.4 1.4 0 0 0 1.5-1.4v-1l-2.9-1.2-1.4 1.4a8 8 0 0 1-3.9-3.9l1.4-1.4Z"/></symbol>
+<symbol id="sparkle" viewBox="0 0 18 18"><path d="M9 2.5 10.4 7.6 15.5 9l-5.1 1.4L9 15.5 7.6 10.4 2.5 9l5.1-1.4Z"/></symbol>
+<symbol id="note" viewBox="0 0 18 18"><rect x="3.5" y="2.5" width="11" height="13" rx="2"/><path d="M6.5 6.5h5M6.5 9h5M6.5 11.5h3"/></symbol>
+<symbol id="arrow" viewBox="0 0 18 18"><path d="M3.5 9h11M10.5 5l4 4-4 4"/></symbol>
+</svg>

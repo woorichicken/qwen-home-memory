@@ -201,8 +201,15 @@ Bun.serve({
     if (url.pathname === "/api/feedback-config") {
       return Response.json({ endpoint: process.env.DP_FEEDBACK_URL ?? "", token: process.env.DP_FEEDBACK_KEY ?? "" });
     }
-    const stylesheet = /^\/(tokens|app)\.css$/.exec(url.pathname);
+    const stylesheet = /^\/(tokens|components|home|app)\.css$/.exec(url.pathname);
     if (stylesheet) return new Response(Bun.file(`public/${stylesheet[1]}.css`), { headers: { "Content-Type": "text/css; charset=utf-8" } });
+    if (url.pathname === "/app.js") return new Response(Bun.file("public/app.js"), { headers: { "Content-Type": "text/javascript; charset=utf-8" } });
+    if (url.pathname === "/icons.svg") return new Response(Bun.file("public/icons.svg"), { headers: { "Content-Type": "image/svg+xml" } });
+    const capybara = /^\/assets\/capybara\/([a-z0-9-]+\.png)$/.exec(url.pathname);
+    if (capybara) {
+      const file = Bun.file(`public/assets/capybara/${capybara[1]}`);
+      return (await file.exists()) ? new Response(file) : new Response("not found", { status: 404 });
+    }
     if (url.pathname === "/api/events") return Response.json(await events());
     if (url.pathname === "/api/overview") return Response.json(await overview());
     const callAudio = /^\/calls\/(call-\d{8}-\d{4}\.m4a)$/.exec(url.pathname);
