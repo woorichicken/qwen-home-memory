@@ -89,7 +89,7 @@
   </section>
 
   <section id="signals">
-    <p class="note">규칙으로 고른 신호입니다(모델이 아니라 기록 자체를 셉니다). 근거 줄을 누르면 원문이 열립니다.</p>
+    <p class="note">규칙으로 고른 신호입니다(모델이 아니라 기록 자체를 셉니다). 근거 줄을 누르면 원문이 열립니다.<br><span class="kind scene">연출 장면</span>은 집 안 CCTV 영상이 아직 없어 시나리오의 장면 설명을 글로 미리 적어 둔 것입니다. 실제 영상에서 Qwen VL 이 잡은 장면은 「영상 장면 기록」 탭에 있습니다.</p>
     <div class="signals" id="signalCards"></div>
     <pre class="viewer" id="signalViewer" hidden></pre>
   </section>
@@ -100,7 +100,7 @@
       <label style="font-size:13px"><input type="checkbox" id="allKakao"> 카톡 전체 보기</label>
       <span class="note" style="margin:0">날짜 이름을 누르면 그날 요약 · 기록을 누르면 원문</span>
     </div>
-    <div class="legend"><span><span class="kind scene">장면</span>집 CCTV</span><span><span class="kind kakao">카톡</span>가족방</span><span><span class="kind call">통화</span>Qwen 받아쓰기</span><span><span class="kind visit">일지</span>요양보호사</span><span><span class="kind doc">문서</span>진료·약</span></div>
+    <div class="legend"><span><span class="kind scene">연출 장면</span>집 CCTV 장면 설명(영상 대기 · 미리 작성)</span><span><span class="kind kakao">카톡</span>가족방</span><span><span class="kind call">통화</span>Qwen 받아쓰기</span><span><span class="kind visit">일지</span>요양보호사</span><span><span class="kind doc">문서</span>진료·약</span></div>
     <div class="summary" id="summary" hidden></div>
     <div class="week" id="week"></div>
     <pre class="viewer" id="timelineViewer" hidden></pre>
@@ -124,7 +124,7 @@ const SAMPLE_QUESTIONS = [
   "왜 엄마는 밤에 깜깜한 복도로 다녀?",
   "어르신이 넘어진 장면 영상 몇 초야?",
 ];
-const KIND_LABEL = { kakao: "카톡", call: "통화", scene: "장면", visit: "일지", doc: "문서" };
+const KIND_LABEL = { kakao: "카톡", call: "통화", scene: "연출 장면", visit: "일지", doc: "문서" };
 const DAYS = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"];
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
