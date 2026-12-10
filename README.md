@@ -93,6 +93,7 @@ bun scripts/staged-scenes.ts       # 그림이 없는 장면만 시나리오 글
 bun scripts/autorag-config.ts      # .autorag/config.json 생성
 autorag --config .autorag/config.json lite refresh --full   # 색인(로컬)
 bun server.ts                      # http://localhost:4310
+# 피드백: http://localhost:4310/?feedback  (주소에 ?feedback 이 있을 때만 feedback-kit 위젯을 불러온다 · .env 에 DP_FEEDBACK_URL·DP_FEEDBACK_KEY · 위젯 다시 묶기 pnpm install && pnpm build:feedback)
 
 # 엔진을 원격 서버에서 돌릴 때(이번 시연): 코퍼스·설정 동기화 + 원격 색인, 키는 처음 한 번 ssh 표준입력으로
 SYNC_KEY=1 ./scripts/sync-spark.sh
