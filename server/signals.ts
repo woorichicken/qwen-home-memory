@@ -19,7 +19,7 @@ const LATE_EVENING_MED_HOUR = 20;
 const COMPOSITE_WINDOW_DAYS = 2;
 const MOTHER = "엄마";
 
-const STAGGER = /휘청|주저앉|멈춰|벽을|비틀/;
+const STAGGER = /휘청|주저앉|멈춰|벽을|비틀|벽[^.]{0,12}짚/;
 const FALL = /주저앉|넘어|낙상|쓰러/;
 const DIZZY = /어지럽|어지러|핑 돈|핑 돌/;
 const EVENING_MED = /저녁\s?약/;
